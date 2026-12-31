@@ -22,6 +22,12 @@ Save the generated password, then open [the local studio](http://127.0.0.1:4782)
 5. During an OpenAI voice session, the processed mic goes to the Realtime API by WebRTC. The returning voice is a separate channel. No playlist, pad or master feed is sent. This is a new model session with no prior chat history. Conversation responds automatically and accepts “Start show”. Loading a news show switches to cue mode so the co-host waits while you read. Press C at a question, then T to keep rolling. Choose Manage to resume free conversation, cut the reply or disconnect. Recording controls do not disconnect the call. Tell the audience the second voice is AI. Reconnect between long sessions if needed. The optional **Bring in a voice tab** route captures shared tab audio only. That tab handles its own mic, mute and privacy. Choose the voice tab, enable share audio and avoid sharing the studio itself.
 6. Select full mix or mic only, then press R. Stop to save the take. Full mix includes the co-host, pads and music. Mic only excludes them and bypasses master volume. Mute applies to mic capture and the built-in AI connection. Add markers with F. You can play, download or delete takes and export marker times in Recordings.
 
+## Sample pads
+
+All twelve keys play short audio clips bundled with the studio. No outside sound host is needed. Hover over a pad for its duration. The line under the name counts down during playback. You can layer pads or stop them all with Esc. Custom uploads take priority over the defaults and survive a reload. Right-click a custom pad to restore the bundled clip.
+
+See [sample credits and durations](SAMPLES.md). Run `npm run test:pads` to check offline decoding, live output, recording, stopping and saved overrides.
+
 ## On this device
 
 Finished takes and custom pads live in IndexedDB for this browser profile and origin. Download important takes. Clearing site data, private browsing or storage eviction can remove them. Unfinished recordings stay in memory. Sessions and browser storage are independent. Anyone who controls the local browser profile may be able to read its files. The track queue and news edits reset on reload. Recordings are WebM/Opus or a browser-supported fallback. No broadcast stream goes public.

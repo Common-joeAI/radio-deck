@@ -8,7 +8,8 @@
     "test:audio": "node audio-test.js",
     "start": "node server.js",
     "setup": "node account.js",
-    "test:studio": "node studio-test.js"
+    "test:studio": "node studio-test.js",
+    "test:pads": "node pads-test.js"
   },
   "devDependencies": {
     "puppeteer-core": "^23.0.0"
