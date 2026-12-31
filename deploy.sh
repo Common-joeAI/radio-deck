@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 if [[ ${1:-} != --no-pull ]]; then git pull --ff-only; fi
-for file in account.js lines.js call-audio.js line-worklet.js news.js server.js; do node --check "$file"; done
+for file in account.js lines.js call-audio.js line-worklet.js editorial.js news.js server.js; do node --check "$file"; done
 npm install --omit=dev --ignore-scripts --no-audit --no-fund
 node -e "require('ws')"
 test -s "$HOME/.radio-deck/owner.json"

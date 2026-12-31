@@ -349,6 +349,16 @@ dialog p{color:#c9cfd9}#keys{margin:0;display:grid;grid-template-columns:auto 1f
  #studio .pads-panel .body{padding-inline:9px}
  #pads{gap:5px}#recTimer{font-size:23px}
 }
+#segments{display:flex;align-items:center;gap:5px;padding:7px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#segments button{padding:4px 7px;font-size:12px;min-height:28px}
+#segments [aria-pressed=true]{color:var(--mint);background:#17342f;border-color:#2c6355}
+#editTake{margin-left:auto;color:#ffac92}
+article p.sectionCue{font-size:.65em;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mint);border-top:1px solid #274b45;padding-top:.6em}
+.source .reddit{display:inline-block;color:#ffb59d;font-size:12px;margin-top:5px}
+#personalText{height:210px;line-height:1.6;resize:vertical;font-size:16px}
+#personalEditor .body{grid-template-columns:minmax(0,1fr)}
+#personalEditor .row{justify-content:space-between;flex-wrap:wrap}
+@media(max-width:1150px){#segments{gap:3px;padding:6px}#segments button{font-size:11px;padding:4px 6px}}
 </style>
 </head>
 <body>
@@ -455,6 +465,12 @@ dialog p{color:#c9cfd9}#keys{margin:0;display:grid;grid-template-columns:auto 1f
         <button id="editScript" class="mini"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1ZM14 6l4 4"/></svg>Edit</button>
         <button id="focus" class="icon" aria-label="Focus mode" title="Focus mode"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
       </div>
+      <div id="segments" hidden role="group" aria-label="Jump to section">
+        <button class="mini" data-section="0">In the News</button>
+        <button class="mini" data-section="1">Hot Takes</button>
+        <button class="mini" data-section="2">Joe’s Personal Take</button>
+        <button class="mini link" id="editTake">Edit take</button>
+      </div>
       <div class="glass">
         <div id="paper" tabindex="0" aria-label="Scrolling script"><article></article></div>
         <textarea id="draft" hidden placeholder="Paste your script here. Put stage directions on their own line in brackets." aria-label="Edit script"></textarea>
@@ -471,7 +487,7 @@ dialog p{color:#c9cfd9}#keys{margin:0;display:grid;grid-template-columns:auto 1f
       <div class="body">
         <div id="topics"></div>
         <label class="switch" id="writerLabel" hidden>AI-written brief <input id="writer" type="checkbox"></label>
-        <div id="briefStatus" role="status">Choose topics and refresh to preview. Start show fetches a fresh rundown and rolls it.</div>
+        <div id="briefStatus" role="status">Refresh to preview the news, caller questions and a draft of Joe’s take. Choose Edit take to make it yours, then Roll.</div>
         <div id="sourceList"></div>
     <details id="sessionKey" hidden><summary>AI writing settings</summary>
       <label>OpenAI API key for this sign-in<input type="password" id="apiKey" autocomplete="off" spellcheck="false" placeholder="sk-…" maxlength="515"></label>
@@ -520,9 +536,19 @@ dialog p{color:#c9cfd9}#keys{margin:0;display:grid;grid-template-columns:auto 1f
   </section>
   <footer><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10h14v11H5zm3 0V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span id="privacy">Local studio</span></span><button class="link" id="moreHelp">Keyboard shortcuts <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM6 9h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M6 12h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 15.5h8"/></svg></button></footer>
 </main>
+<dialog id="personalEditor" aria-labelledby="personalTitle">
+  <div class="head"><h2 id="personalTitle">Joe’s Personal Take</h2><button class="icon dismiss" aria-label="Close">✕</button></div>
+  <div class="body">
+    <p>Pick a story and check that the draft says what you mean. Switching stories loads that story’s draft.</p>
+    <label>Featured story<select id="personalStory"></select></label>
+    <label>Your commentary<textarea id="personalText" maxlength="4000" placeholder="What’s your take?"></textarea></label>
+    <p class="hint">Your edits stay in this browser for this story. Use Roll to read the edited show.</p>
+    <div class="row"><button id="restoreTake">Reset draft</button><button class="hot" id="useTake">Use this take</button></div>
+  </div>
+</dialog>
 <dialog id="guide"><div class="head"><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM6 9h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M6 12h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M8 15.5h8"/></svg>Studio guide</h2><button class="icon dismiss" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div class="body">
-  <p>Start show opens a news script. Refresh previews another selection. Choose a story number to jump to it, or open the source to check facts. Your own script stays separate.</p>
+  <p>Start show opens a news script. Refresh previews another selection. Jump directly to In the News, Hot Takes or Joe’s Personal Take. Edit take lets you pick a story and save your version locally for that story. Choose a story number to jump to it, or open the source to check facts. Your own script stays separate.</p>
   <p>Copy the caller link, then open the lines. Take live sends your microphone, music and pads to that caller, even with recording stopped. Close lines ends the call and clears the queue.</p>
   <p>Use headphones for mic monitoring. Record saves the full mix including the caller, or choose Mic only for an isolated take. Markers can be downloaded with the take.</p>
   <p>Drop a sound file onto a pad or use its pencil. Right-click a custom pad to restore the original. Drop tracks onto Music. Wait for “Saved here” before reloading. The queue returns paused in this browser. Removing a track also removes its saved copy.</p>
@@ -813,7 +839,7 @@ function wireDeck(){
 
 // Show runner. Keep the host's personal script separate from generated copy.
 const runner = {mine:"",news:'',mode:'mine',rolling:false,editing:false,clock:0,
-  lines:[],offset:0,busy:false,size:34,brief:null,recognizer:null,topics:['Headlines','Technology','Culture','Discovery']};
+  lines:[],offset:0,busy:false,size:34,brief:null,recognizer:null,topics:['AI','Technology','Politics'],headings:[],feature:0,notes:[]};
 const paper=$('#paper'),draft=$('#draft');
 const served=location.protocol!=='file:';
 let status=null;
@@ -845,20 +871,25 @@ function renderPaper(){
   text.split(/\n+/).filter(line=>line.trim()).forEach(line=>{
     const p=document.createElement('p');p.textContent=line;
     p.classList.toggle('cue',line.trim().startsWith('['));
+    if(sections.some((_,i)=>line.trim()===tag(i)))p.classList.add('sectionCue');
     article.append(p);
   });
   $('#scriptMode').value=runner.mode;
   $('#editScript').disabled=runner.mode==='news'&&!runner.news;
-  paper.scrollTop=runner.clock=0;layoutPaper();
+  drawSegments();paper.scrollTop=runner.clock=0;layoutPaper();
 }
 function layoutPaper(){
   if(!paper.clientHeight)return;
   const article=$('article');
   article.style.fontSize=runner.size+'px';
   article.style.paddingBlock=paper.clientHeight*.25+'px '+paper.clientHeight*.75+'px';
-  runner.lines=[];let words=0;
+  runner.lines=[];runner.headings=sections.map(()=>null);let words=0;
   for(const p of article.children){
     runner.lines.push({y:p.offsetTop-paper.clientHeight*.25,words});
+    if(p.classList.contains('sectionCue')){
+      const section=sections.findIndex((_,i)=>p.textContent.trim()===tag(i));
+      runner.headings[section]=p.offsetTop-paper.clientHeight*.25;
+    }
     const sting=p.textContent.startsWith('[Play your five-second');
     words+=sting?Number($('#pace').value)/12:p.classList.contains('cue')?3:p.textContent.trim().split(/\s+/).length;
   }
@@ -875,6 +906,7 @@ function interpolate(value,from,to){
   return a[to];
 }
 function syncScroll(){
+  markSegment();
   runner.clock=interpolate(paper.scrollTop,'y','words');
   const left=(runner.lines.at(-1)?.words||0)-runner.clock;
   $('#eta').textContent=fmt(left*60/Number($('#pace').value))+' left';
@@ -892,7 +924,7 @@ function roll(run){
   const tick=now=>{
     runner.clock+=Math.min(now-last,150)*Number($('#pace').value)/60000;last=now;
     const end=runner.lines.at(-1)?.words||0;
-    paper.scrollTop=interpolate(runner.clock,'words','y');
+    paper.scrollTop=interpolate(runner.clock,'words','y');markSegment();
     $('#eta').textContent=fmt((end-runner.clock)*60/Number($('#pace').value))+' left';
     if(runner.clock>=end){roll(false);return;}
     runner.frame=requestAnimationFrame(tick);
@@ -901,7 +933,7 @@ function roll(run){
 }
 function editCopy(){
   roll(false);
-  runner.editing=!runner.editing;
+  runner.editing=!runner.editing;drawSegments();
   draft.hidden=!runner.editing;paper.hidden=runner.editing;
   $('#scriptMode').disabled=runner.editing;
   $('#editScript').innerHTML=icon('edit')+(runner.editing?'Done':'Edit');
@@ -925,14 +957,39 @@ function drawTopics(topics){
       }else runner.topics.push(t);
       btn.setAttribute('aria-pressed',runner.topics.includes(t));
       runner.offset=0;
-      try{localStorage.setItem('radiodeck.desks',JSON.stringify(runner.topics));}catch{}
+      try{localStorage.setItem('radiodeck.hotHour.desks',JSON.stringify(runner.topics));}catch{}
     };
     box.append(btn);
   });
 }
-function jump(i){
-  const item=[...$('article').children].find(p=>p.textContent.startsWith('['+(i+1)+' / '));
-  if(item){paper.scrollTop=item.offsetTop-paper.clientHeight*.25;syncScroll();}
+const sections=['In the News','Hot Takes','Joe’s Personal Take'];
+const tag=i=>'['+sections[i]+']';
+const signOff='[Sign-off]';
+function drawSegments(){
+  const bar=$('#segments');
+  bar.hidden=runner.mode!=='news'||!runner.brief||runner.editing;
+  if(bar.hidden)return;
+  bar.querySelectorAll('[data-section]').forEach(btn=>{
+    btn.disabled=!runner.news.includes(tag(+btn.dataset.section));
+  });
+  $('#editTake').disabled=!runner.news.includes(tag(2))||!runner.news.includes(signOff);
+}
+function scrollToCue(cue){
+  const item=[...$('article').children].find(p=>p.textContent.startsWith(cue));
+  if(!item)return;
+  paper.scrollTop=item.offsetTop-paper.clientHeight*.25;
+  syncScroll();
+  if($('.reader').getBoundingClientRect().top<0)
+    $('.reader').scrollIntoView({block:'start'});
+}
+function jump(i){scrollToCue('['+(i+1)+' / ');}
+function markSegment(){
+  if($('#segments').hidden)return;
+  const i=runner.headings.findLastIndex(y=>y!=null&&paper.scrollTop>=y-2);
+  $('#segments').querySelectorAll('[data-section]').forEach(btn=>{
+    const pressed=String(+btn.dataset.section===i);
+    if(btn.getAttribute('aria-pressed')!==pressed)btn.setAttribute('aria-pressed',pressed);
+  });
 }
 function drawSources(b){
   const list=$('#sourceList');list.replaceChildren();
@@ -942,10 +999,68 @@ function drawSources(b){
     btn.onclick=()=>{if(runner.mode!=='news'||runner.editing)setCopy('news');jump(i);};
     const link=document.createElement('a');link.target='_blank';link.rel='noopener noreferrer';
     link.href=s.url;link.textContent=s.title;
-    const meta=document.createElement('time');meta.textContent=s.source+' · '+new Date(s.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-    const info=document.createElement('div');info.append(link,meta);row.append(btn,info);list.append(row);
+    const meta=document.createElement('time');meta.textContent=s.topic+' · '+s.source+' · '+new Date(s.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    const reddit=document.createElement('a');reddit.target='_blank';reddit.rel='noopener noreferrer';reddit.className='reddit';
+    reddit.href='https://www.reddit.com/search/?sort=relevance&t=week&q='+encodeURIComponent(s.title);
+    reddit.textContent='Search Reddit ↗';
+    const info=document.createElement('div');info.append(link,meta,reddit);row.append(btn,info);list.append(row);
   });
 }
+function personalDraft(story){
+  return runner.notes.find(n=>n.url===story.url)?.text||story.take;
+}
+function takeBlock(story,text){
+  return [tag(2),'[On '+story.topic+' · '+story.source+' · '+story.title.replace(/[\[\]]/g,'')+']',text].join('\n');
+}
+function buildRundown(brief,show){
+  const stories=brief.stories;
+  let debate=stories.filter(s=>s.angle!=='serious');
+  if(!debate.length)debate=stories.slice(0,1);
+  runner.feature=stories.indexOf(debate[0]);
+  const sensitive=debate[0].angle==='serious';
+  const news=stories.map((s,i)=>'['+(i+1)+' / '+s.topic+' — '+s.source+']\n'+s.lead);
+  const hot=debate.map(s=>'['+s.topic+' · Story '+(stories.indexOf(s)+1)+']\n'+s.hot+'\n'+s.question+'\n[Pause for callers]');
+  return [
+    (stories[0].angle==='serious'?'Thanks for joining me.':'You’re right on time. I’m already in trouble.')+' I’m Common Joe, and this is '+show+' on ReactivVibeAI Radio.',
+    tag(0),...news,tag(1),
+    sensitive?'I want to give this one a minute.':'All right, let’s open this up. Here’s where I want to hear from you.',
+    ...hot,takeBlock(debate[0],personalDraft(debate[0])),signOff,
+    (sensitive?'Thanks for listening.':'Stay curious, stay questionable, and remember… common sense ain’t so common.')+' I’m Common Joe, and that’s been '+show+'.'
+  ].join('\n\n');
+}
+function wireSegments(){
+  for(const btn of document.querySelectorAll('[data-section]')){
+    btn.onclick=()=>scrollToCue(tag(+btn.dataset.section));
+  }
+  const edit=$('#personalText'),pick=$('#personalStory'),modal=$('#personalEditor');
+  const story=()=>runner.brief.stories[+pick.value];
+  $('#editTake').onclick=()=>{
+    if(!runner.brief)return;
+    roll(false);
+    pick.replaceChildren(...runner.brief.stories.map((s,i)=>new Option(s.topic+' · '+s.title,i)));
+    pick.value=String(runner.feature);
+    const block=runner.news.split(tag(2))[1]?.split(signOff)[0];
+    edit.value=block?.trim().replace(/^\[On [^\n]*\]\s*/,'')||personalDraft(story());
+    modal.showModal();
+  };
+  pick.onchange=()=>{edit.value=personalDraft(story());};
+  $('#restoreTake').onclick=()=>{edit.value=story().take;};
+  $('#useTake').onclick=()=>{
+    const text=edit.value.trim(),s=story();
+    if(!text){edit.focus();return;}
+    const start=runner.news.indexOf(tag(2)),end=runner.news.lastIndexOf(signOff);
+    if(start<0||end<=start){modal.close();return toast('Use Edit to adjust the custom script.');}
+    runner.feature=+pick.value;
+    runner.notes=runner.notes.filter(n=>n.url!==s.url);
+    if(text!==s.take)runner.notes.unshift({url:s.url,text});
+    runner.notes=runner.notes.slice(0,12);
+    try{localStorage.setItem('radiodeck.personalTakes',JSON.stringify(runner.notes));}
+    catch{toast('Your take is in the script for this session only.');}
+    runner.news=runner.news.slice(0,start)+takeBlock(s,text)+'\n\n'+runner.news.slice(end);
+    modal.close();renderPaper();scrollToCue(tag(2));
+  };
+}
+
 async function startShow(start=true){
   if(runner.busy)return false;
   runner.busy=true;stopListening();
@@ -956,12 +1071,9 @@ async function startShow(start=true){
     const b=await api('brief',{topics:runner.topics,offset:start?0:runner.offset,write:$('#writer').checked});
     runner.brief=b;runner.offset=start?1:runner.offset+1;
     const show=$('#showName').value.trim()||'The Hot Hour';
-    const intro='You’re right on time. I’m already in trouble. I’m Common Joe, and this is '+show+'.';
-    const blocks=b.stories.map((s,i)=>['['+(i+1)+' / '+s.topic+' — '+s.source+']',s.lead,s.question,
-      '[Pause for discussion]'].join('\n'));
-    runner.news=[intro,...blocks,'Stay curious, stay questionable, and remember… common sense ain’t so common. I’m Common Joe, and that’s been '+show+'.'].join('\n\n');
+    runner.news=buildRundown(b,show);
     drawSources(b);
-    note.textContent=b.mode+' · checked '+new Date(b.time).toLocaleTimeString()+' · '+b.stories.length+' stories. Review sources before recording.';
+    note.textContent=b.mode+' · checked '+new Date(b.time).toLocaleTimeString()+' · '+b.stories.length+' stories. '+(b.missing?.length?'No fresh pick for '+b.missing.join(', ')+'. ':'')+'Review sources and Joe’s draft before recording.';
     setCopy('news');switchView('studio');
     if(start){roll(true);if(innerWidth<=780)paper.scrollIntoView({block:'center',behavior:'smooth'});else window.scrollTo({top:0,behavior:'smooth'});}
     return true;
@@ -994,9 +1106,13 @@ function listen(){
 function setupRunner(){
   try{
     runner.mine=localStorage.getItem('radiodeck.script')??runner.mine;
-    runner.topics=JSON.parse(localStorage.getItem('radiodeck.desks'))||runner.topics;
+    const chosen=JSON.parse(localStorage.getItem('radiodeck.hotHour.desks'));
+    if(Array.isArray(chosen)&&chosen.length)runner.topics=chosen;
+    const notes=JSON.parse(localStorage.getItem('radiodeck.personalTakes'));
+    if(Array.isArray(notes))runner.notes=notes.filter(n=>typeof n?.text==='string'&&typeof n.url==='string');
   }catch{}
-  drawTopics(['Headlines','World','Technology','Culture','Discovery']);
+  wireSegments();
+  drawTopics(['AI','Technology','Politics','Headlines','World','Culture','Discovery']);
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
   $('#editScript').onclick=editCopy;
   draft.oninput=()=>{

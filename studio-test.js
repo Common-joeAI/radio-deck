@@ -14,7 +14,7 @@ delete process.env.OPENAI_API_KEY;
 const dir=process.env.DECK_HOME=fs.mkdtempSync(path.join(os.tmpdir(),'deck-tests-'));
 const {createOwner}=require('./account');
 const {createServer}=require('./server');
-const {parseFeed,feeds}=require('./news');
+const {parseFeed,feeds,selectStories,copyFor}=require('./news');
 const wait=t=>new Promise(r=>setTimeout(r,t));
 const password=crypto.randomBytes(24).toString('hex');
 async function test(){
@@ -23,6 +23,23 @@ async function test(){
   const xml=item(Date.now(),good)+item(Date.now()-49*3600000,good)+item(Date.now(),'https://example.com/unknown')+item(Date.now()+8e6,good);
   const entries=parseFeed(xml,feeds[0]);
   assert.equal(entries.length,1);assert.equal(entries[0].title,'Story & topic');
+  const story=(topic,title,slug)=>({topic,title,url:good+'/'+slug,source:'The Guardian',summary:'',at:Date.now()});
+  const pool=[
+    story('Technology','Open source AI models for creators','ai'),
+    story('AI','Open source AI models for creators','ai'),
+    story('Technology','Hardware chips for Linux developers','tech'),
+    story('Politics','Congress weighs new tech regulation','policy'),
+    story('Politics','New debate in Congress','other'),
+    story('Culture','Film festival','art')
+  ];
+  const chosen=selectStories(pool);
+  assert.deepEqual(chosen.map(s=>s.topic),['AI','Technology','Politics']);
+  assert.deepEqual(chosen.map(s=>s.url.split('/').pop()),['ai','tech','policy']);
+  assert.equal(selectStories(pool,['Politics'],1)[0].title,'New debate in Congress');
+  assert.equal(selectStories(pool,['Culture'])[0].topic,'Culture');
+  const serious=copyFor([story('Politics','Families remember victims of a mass shooting','serious')])[0];
+  assert.equal(serious.angle,'serious');
+  assert(copyFor(chosen).every(x=>x.hot&&x.question&&x.take));
   await createOwner(password);
   fs.writeFileSync(path.join(dir,'intro.txt'),('Test script paragraph for timing.\n\n').repeat(15));
   const server=createServer();let browser;
@@ -78,6 +95,25 @@ async function test(){
     console.log(count,'fresh feeds loaded by voice command');
     await wait(550);await page.click('#roll');
     await page.screenshot({path:'news.png',fullPage:true});
+    assert.deepEqual(await state(()=>[...document.querySelectorAll('#topics [aria-pressed=true]')].map(btn=>btn.textContent)),['AI','Technology','Politics']);
+    assert.equal(await state(()=>document.querySelectorAll('article .sectionCue').length),3);
+    assert.equal(await state(()=>document.querySelectorAll('.source a.reddit').length),count);
+    for(const i of [0,1,2]){
+      await page.click('[data-section="'+i+'"]');
+      assert.equal(await state(()=>document.querySelector('#segments [aria-pressed=true]')?.dataset.section),String(i));
+    }
+    await page.click('#editTake');
+    const original=await state(()=>document.querySelector('#personalText').value);
+    assert(original.length>40);
+    await state(()=>document.querySelector('#personalText').value='My edited test take.');
+    await page.click('#useTake');
+    assert(await state(()=>document.querySelector('article').textContent.includes('My edited test take.')));
+    await page.click('#editTake');await page.click('#restoreTake');await page.click('#useTake');
+    assert(await page.evaluate(value=>document.querySelector('article').textContent.includes(value),original));
+    await page.setViewport({width:320,height:800});
+    assert(await state(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.setViewport({width:1366,height:820});
+    console.log('Targeted desks, three segment jumps, source links and the personal take editor passed.');
     await page.select('#scriptMode','mine');
     assert.equal(await state(()=>document.querySelector('article').textContent),mine);
     assert(await state(()=>!document.querySelector('#sessionKey').hidden));

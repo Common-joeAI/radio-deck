@@ -4,7 +4,7 @@ const {readFile}=require('node:fs/promises');
 const path=require('node:path');
 const {randomBytes}=require('node:crypto');
 const {readOwner,dir}=require('./account');
-const {brief,feeds}=require('./news');
+const {brief,desks}=require('./news');
 const {attachLines}=require('./lines');
 
 const port=Number(process.env.PORT || 4782);
@@ -112,7 +112,7 @@ function createServer(){
       const apiKey=key || active.apiKey;
       if(req.method==='GET' && url==='/api/status'){
         const intro=await readFile(path.join(dir,'intro.txt'),'utf8').catch(()=>'');
-        return send(200,{writer:!!apiKey,serverKey:!!key,topics:feeds.map(f=>f[0]),intro});
+        return send(200,{writer:!!apiKey,serverKey:!!key,topics:desks,intro});
       }
       if(req.method!=='POST')throw fail(404,'Not found');
       if(url==='/api/logout'){signOut(sid);cookie('',0);return send(200,{ok:true});}
