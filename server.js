@@ -15,6 +15,7 @@ const secure=site.protocol==='https:';
 if(!secure && !['127.0.0.1','localhost'].includes(site.hostname)) throw Error('Public sites require HTTPS.');
 const sessionName=secure?'__Host-deck':'deck.local';
 const lifetime=12*3600;
+const showAssets=new Set(['/show/anton.woff2','/show/permanent-marker.woff2','/show/mic.webp','/show/hot.css']);
 const token=()=>randomBytes(32).toString('hex');
 const key=process.env.OPENAI_API_KEY;
 const fail=(status,message)=>Object.assign(Error(message),{status});
@@ -61,9 +62,13 @@ function createServer(){
   const sweep=setInterval(expireSessions,60_000);
   sweep.unref();
   const server=http.createServer(async(req,res)=>{
+    const readOnly=req.method==='GET'||req.method==='HEAD';
+    const reply=(status,data,headers)=>{
+      res.writeHead(status,{...headers,'Content-Length':Buffer.byteLength(data)});
+      res.end(req.method==='HEAD'?undefined:data);
+    };
     const send=(status,data,type='application/json')=>{
-      res.writeHead(status,{'Content-Type':type+'; charset=utf-8'});
-      res.end(type==='application/json'?JSON.stringify(data):data);
+      reply(status,type==='application/json'?JSON.stringify(data):data,{'Content-Type':type+'; charset=utf-8'});
     };
     const cookie=(value,age)=>res.setHeader('Set-Cookie',sessionName+'='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+age+(secure?'; Secure':''));
     res.setHeader('Cache-Control','no-store');
@@ -77,27 +82,26 @@ function createServer(){
       const nonce=token();
       res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' blob: "+(secure?"wss:":"ws:")+"//"+site.host+"; media-src 'self' blob:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-"+nonce+"'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
       const guest=url==='/call'||url==='/call/';
+      const logo=url==='/common-joe.png'||url==='/reactivvibeai.png';
       if(guest)res.setHeader('Content-Security-Policy',res.getHeader('Content-Security-Policy')+'; frame-src https://www.youtube-nocookie.com');
-      else if(!url.startsWith('/show/'))res.setHeader('X-Robots-Tag','noindex, nofollow');
+      else if(!logo&&!showAssets.has(url)&&url!=='/robots.txt'&&url!=='/sitemap.xml')res.setHeader('X-Robots-Tag','noindex, nofollow');
       const sid=sessionId(req);
       expireSessions();
       const auth=sessions.has(sid);
-      if(req.method==='GET'){
-        if(url==='/common-joe.png'||url==='/reactivvibeai.png'){
+      if(readOnly){
+        if(logo){
           if(url==='/common-joe.png'){
             res.setHeader('Vary','Accept');
             if(req.headers.accept?.includes('image/webp')){
               const small=await readFile(path.join(dir,'common-joe.webp')).catch(()=>null);
               if(small){
-                res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=86400'});
-                return res.end(small);
+                return reply(200,small,{'Content-Type':'image/webp','Cache-Control':'public, max-age=86400'});
               }
             }
           }
           const image=await readFile(path.join(dir,url.slice(1))).catch(()=>null);
           if(!image)return send(404,{error:'No artwork'});
-          res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public, max-age=86400'});
-          return res.end(image);
+          return reply(200,image,{'Content-Type':'image/png','Cache-Control':'public, max-age=86400'});
         }
         if(url==='/api/lines')return send(200,lines.publicState());
         if(url==='/call-audio.js'||url==='/line-worklet.js'){
@@ -105,10 +109,9 @@ function createServer(){
         }
         if(url==='/robots.txt')return send(200,'User-agent: *\nAllow: /call\nDisallow: /api/\nDisallow: /line/\nDisallow: /obs\nSitemap: '+site.origin+'/sitemap.xml\n','text/plain');
         if(url==='/sitemap.xml')return send(200,'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+site.origin+'/call</loc></url></urlset>','application/xml');
-        if(['/show/anton.woff2','/show/permanent-marker.woff2','/show/mic.webp','/show/hot.css'].includes(url)){
+        if(showAssets.has(url)){
           const asset=await readFile(path.join(__dirname,'public',url.slice(6)));
-          res.writeHead(200,{'Content-Type':url.endsWith('.woff2')?'font/woff2':url.endsWith('.css')?'text/css':'image/webp','Cache-Control':'public, max-age=0, must-revalidate'});
-          return res.end(asset);
+          return reply(200,asset,{'Content-Type':url.endsWith('.woff2')?'font/woff2':url.endsWith('.css')?'text/css':'image/webp','Cache-Control':'public, max-age=0, must-revalidate'});
         }
         if(url==='/api/show')return send(200,show.state());
         if(url==='/obs'){
@@ -142,7 +145,7 @@ function createServer(){
       if(!auth)throw fail(401,'Sign in again. Save any recording before reloading.');
       const active=sessions.get(sid);
       const apiKey=key || active.apiKey;
-      if(req.method==='GET' && url==='/api/status'){
+      if(readOnly && url==='/api/status'){
         const intro=await readFile(path.join(dir,'intro.txt'),'utf8').catch(()=>'');
         return send(200,{writer:!!apiKey,serverKey:!!key,topics:desks,intro});
       }

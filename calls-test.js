@@ -16,6 +16,21 @@ const {createOwner}=require('./account');
 const {createServer}=require('./server');
 const wait=n=>new Promise(resolve=>setTimeout(resolve,n));
 
+async function checkHeaders(route,status,indexable,headers={}){
+  const get=await fetch(url+route,{headers});
+  const head=await fetch(url+route,{method:'HEAD',headers});
+  const body=Buffer.from(await get.arrayBuffer());
+  for(const response of [get,head]){
+    assert.equal(response.status,status,route);
+    assert.equal(response.headers.get('x-robots-tag'),indexable?null:'noindex, nofollow',route);
+    assert.equal(response.headers.get('content-length'),String(body.length),route);
+  }
+  for(const key of ['content-type','cache-control','permissions-policy','vary'])
+    assert.equal(head.headers.get(key),get.headers.get(key),route+' '+key);
+  assert.equal((await head.arrayBuffer()).byteLength,0,route);
+  return body.toString('utf8');
+}
+
 async function rejectHandshake(role,origin,status){
   const ws=new WebSocket(url.replace('http','ws')+'/line/'+role,{origin});
   const [,res]=await once(ws,'unexpected-response');
@@ -42,8 +57,23 @@ async function test(){
     await rejectHandshake('guest',url,503);
     await rejectHandshake('host',url,401);
     await rejectHandshake('guest','https://example.com',403);
-    const publicHtml=await(await fetch(url+'/call')).text();
-    assert(!publicHtml.includes('__deck')&&!publicHtml.includes('sessionKey'));
+    for(const route of ['/call','/call/']){
+      const html=await checkHeaders(route,200,true);
+      assert(!html.includes('__deck')&&!html.includes('sessionKey'));
+      const series=JSON.parse(html.match(/<script nonce="[^"]+" type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+      assert.equal(series['@type'],'RadioSeries');
+      assert.equal(series.url,'https://radio.common-joe.com/call');
+      assert(html.includes('<link rel="canonical" href="'+series.url+'">'));
+      assert(html.includes('<meta property="og:image" content="'+series.image+'">'));
+    }
+    for(const route of ['/show/mic.webp','/show/hot.css','/show/anton.woff2','/show/permanent-marker.woff2'])
+      await checkHeaders(route,200,true);
+    assert((await checkHeaders('/robots.txt',200,true)).includes('Sitemap: '+url+'/sitemap.xml'));
+    const sitemap=await checkHeaders('/sitemap.xml',200,true);
+    assert.deepEqual(sitemap.match(/<loc>.*?<\/loc>/g),['<loc>'+url+'/call</loc>']);
+    for(const route of ['/','/index.html'])assert.match(await checkHeaders(route,200,false),/Studio sign in/);
+    for(const route of ['/obs','/api/lines','/api/show'])await checkHeaders(route,200,false);
+    await checkHeaders('/api/status',401,false);
     browser=await puppeteer.launch({executablePath,headless:true,args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required','--disable-renderer-backgrounding']});
     host=await browser.newPage();
     guest=await (await browser.createBrowserContext()).newPage();
@@ -56,6 +86,10 @@ async function test(){
     await host.type('#password',password);
     await Promise.all([host.waitForNavigation(),host.click('form button')]);
     await host.waitForFunction(()=>window.__deck?.S.micReady);
+    const owner={Cookie:(await host.cookies()).map(c=>c.name+'='+c.value).join('; ')};
+    assert.match(await checkHeaders('/',200,false,owner),/__deck/);
+    await checkHeaders('/api/status',200,false,owner);
+    console.log('GET and HEAD agree on public show metadata, assets and private studio access.');
     await host.click('#muteBtn');
     await host.click('#lineToggle');
     await host.waitForSelector('#lineToggle[aria-pressed=true]');
