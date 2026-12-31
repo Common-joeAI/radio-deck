@@ -42,7 +42,12 @@ function createServer(){
     limits.set(id,item);
     if(++item.count>max)throw fail(429,'Too many requests. Try again in a few minutes.');
   }
-  return http.createServer(async(req,res)=>{
+  function expireSessions(){
+    for(const [k,entry] of sessions)if(entry.expires<=Date.now())sessions.delete(k);
+  }
+  const sweep=setInterval(expireSessions,60_000);
+  sweep.unref();
+  const server=http.createServer(async(req,res)=>{
     const send=(status,data,type='application/json')=>{
       res.writeHead(status,{'Content-Type':type+'; charset=utf-8'});
       res.end(type==='application/json'?JSON.stringify(data):data);
@@ -59,7 +64,7 @@ function createServer(){
       const nonce=token();
       res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' blob:; media-src 'self' blob:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'nonce-"+nonce+"'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
       const sid=(req.headers.cookie||'').split(/;\s*/).find(c=>c.startsWith(sessionName+'='))?.slice(sessionName.length+1);
-      for(const [k,entry] of sessions)if(entry.expires<=Date.now())sessions.delete(k);
+      expireSessions();
       const auth=sessions.has(sid);
       if(req.method==='GET' && (url==='/' || url==='/index.html')){
         const html=await readFile(path.join(__dirname,auth?'index.html':'login.html'),'utf8');
@@ -119,6 +124,8 @@ function createServer(){
       throw fail(404,'Not found');
     }catch(e){send(e.status||500,{error:e.status?e.message:'Studio service unavailable.'});}
   });
+  server.once('close',()=>clearInterval(sweep));
+  return server;
 }
 module.exports={createServer};
 if(require.main===module)createServer().listen(port,'127.0.0.1',()=>console.log('Radio Deck ready at '+site.origin));

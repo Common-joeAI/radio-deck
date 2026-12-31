@@ -1109,7 +1109,7 @@ function initAudio(){
   });
   a.addEventListener('loadedmetadata', () => {
     const item = S.queue[S.current];
-    if(item && isFinite(a.duration)){ item.duration = a.duration; updateNP(); }
+    if(item && isFinite(a.duration)){ item.duration = a.duration; updateNP(); renderQueue(); }
   });
 }
 
@@ -1200,6 +1200,7 @@ function micFailed(err){
 function toggleMute(){
   if(!S.micReady) return;
   S.muted = !S.muted;
+  for(const track of S.micDest.stream.getAudioTracks())track.enabled=!S.muted;
   const t = S.ctx.currentTime;
   S.chain.micGainNode.gain.setTargetAtTime(S.muted ? 0 : S.micGainVal, t, 0.02);
   updateMicUI();
@@ -1223,7 +1224,7 @@ function setMeter(sel, db){
 function loop(){
   requestAnimationFrame(loop);
   const ctx = S.ctx;
-  if(!ctx) return;
+  if(!ctx || document.hidden) return;
   const now = ctx.currentTime;
 
   // noise gate
@@ -1616,6 +1617,8 @@ function addSongs(files){
     const item = { id: ++S.uid, name: (f.name || 'Untitled').replace(/\.[^.]+$/, ''), url, duration: 0 };
     S.queue.push(item);
     added++;
+    // The active element already loads metadata for the first queued track.
+    if(S.queue.length===1 && S.current<0)continue;
     const probe = new Audio();
     probe.preload = 'metadata';
     probe.src = url;
@@ -2097,6 +2100,14 @@ function wire(){
     navigator.mediaDevices.addEventListener('devicechange', () => refreshDevices());
   }
 
+  // A hidden tab can suspend animation frames. Never latch a closed gate
+  // across a recording when the host switches to another tab.
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden||!S.ctx)return;
+    S.chain.gateGain.gain.setTargetAtTime(1,S.ctx.currentTime,.012);
+    const live=(S.micReady&&!S.muted)||host.connected;
+    S.duckGain.gain.setTargetAtTime(live && $('#duckToggle').checked ? .22 : 1,S.ctx.currentTime,.1);
+  });
   window.addEventListener('resize', sizeScope);
 }
 
