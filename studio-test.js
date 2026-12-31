@@ -63,7 +63,7 @@ async function test(){
     await page.reload();
     await page.waitForFunction(()=>window.__deck?.S.recordings[0]?.saved);
     assert(await state(()=>{const row=window.__deck.S.recordings[0];return row.size>1000&&row.markers.length===1&&row.dur>630;}));
-    await page.click('[data-view=takes]');await page.click('[data-view=prompter]');
+    await page.click('[data-view=takes]');await page.click('[data-view=studio]');
     await page.click('#editScript');await page.type('#draft','Test copy');await page.click('#editScript');
     const mine=await state(()=>document.querySelector('article').textContent);
     await page.click('#roll');await wait(1100);await page.click('#roll');
@@ -80,51 +80,22 @@ async function test(){
     await page.screenshot({path:'news.png',fullPage:true});
     await page.select('#scriptMode','mine');
     assert.equal(await state(()=>document.querySelector('article').textContent),mine);
-    await page.click('#connect');
     assert(await state(()=>!document.querySelector('#sessionKey').hidden));
-    // A real WebRTC peer on the same test page exercises routing without API access or charges.
+    await page.click('#sessionKey summary');
     await page.type('#apiKey','sk-localtestonly12345678');
     await page.click('#saveKey');
-    await page.waitForSelector('#call:not([hidden])');
-    await state(()=>{
-      const real=window.fetch;
-      window.fetch=async(url,init)=>{
-        if(url!=='/api/call')return real(url,init);
-        const peer=window.testPeer=new RTCPeerConnection();
-        peer.ondatachannel=e=>{
-          const dc=window.testChannel=e.channel;
-          window.messages=[];
-          dc.onmessage=e=>window.messages.push(JSON.parse(e.data));
-        };
-        const {ctx}=window.__deck.S, signal=ctx.createOscillator(), tone=ctx.createMediaStreamDestination();
-        signal.connect(tone);signal.start();
-        peer.addTrack(tone.stream.getAudioTracks()[0],tone.stream);
-        await peer.setRemoteDescription({type:'offer',sdp:JSON.parse(init.body).sdp});
-        await peer.setLocalDescription(await peer.createAnswer());
-        if(peer.iceGatheringState!=='complete')await new Promise(resolve=>peer.onicegatheringstatechange=()=>{if(peer.iceGatheringState==='complete')resolve();});
-        return Response.json({sdp:peer.localDescription.sdp});
-      };
-    });
-    await page.click('#call');
-    await page.waitForFunction(()=>window.testChannel?.readyState==='open' && !document.querySelector('#cueHost').hidden);
-    await page.keyboard.press('m');
-    await page.waitForFunction(()=>{
-      const S=window.__deck.S;
-      S.hostMeter.getFloatTimeDomainData(S.hostBuf);
-      return S.hostBuf.some(v=>Math.abs(v)>.01);
-    });
-    await page.click('#cueHost');
-    await page.waitForFunction(()=>window.messages.some(m=>m.type==='response.create'));
-    await state(()=>window.testChannel.send(JSON.stringify({type:'response.done',response:{output:[{type:'function_call',name:'start_show',status:'completed',call_id:'fake-call'}]}})));
-    await page.waitForFunction(()=>window.messages.some(v=>v.item?.call_id==='fake-call'));
-    assert.equal(await state(()=>document.querySelector('#turn').value),'cue');
-    await page.click('#connect');await page.click('#hangup');
-    await state(()=>window.testPeer.close());
-    console.log('Loopback WebRTC voice, cue and start_show function call passed.');
+    await page.waitForSelector('#writerLabel:not([hidden])');
+    await page.click('#saveKey');
+    await page.waitForSelector('#writerLabel[hidden]');
+    await page.click('#sessionKey summary');
+    await page.click('#focus');
+    assert(await state(()=>document.body.classList.contains('focus')));
+    await page.keyboard.press('Escape');
     for(const width of [1440,1280,1024,900,768,600,390,360,320]){
       await page.setViewport({width,height:840});
-      for(const view of ['prompter','studio','takes']){
+      for(const view of ['studio','takes']){
         await page.click('[data-view='+view+']');
+        if(view==='studio')assert(await state(()=>['#paper','#pads','#micSelect','#lineToggle','#playBtn'].every(id=>document.querySelector(id).offsetWidth>0)));
         const overflow=await state(()=>document.documentElement.scrollWidth>innerWidth+1);
         assert(!overflow,view+' overflow at '+width);
       }

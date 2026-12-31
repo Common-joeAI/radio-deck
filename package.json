@@ -2,7 +2,7 @@
   "name": "radio-deck",
   "version": "1.0.0",
   "private": true,
-  "description": "Private Radio Deck studio, rolling news prompter, live AI return and local recording.",
+  "description": "Private Radio Deck studio, rolling news prompter, listener call-ins and local recording.",
   "scripts": {
     "test": "node smoke-test.js",
     "test:audio": "node audio-test.js",
@@ -10,6 +10,7 @@
     "setup": "node account.js",
     "test:studio": "node studio-test.js",
     "test:pads": "node pads-test.js",
+    "test:calls": "node calls-test.js",
     "test:loop": "node loop-test.js"
   },
   "devDependencies": {
@@ -17,5 +18,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
   }
 }

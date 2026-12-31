@@ -76,6 +76,7 @@ function writeWav(file, seconds, freq){
   console.log('REC2', JSON.stringify(rec2));
 
   // auto-set gate
+  await page.click('.mic-panel .controls > summary');
   await page.click('#gateAuto');
   await new Promise(r=>setTimeout(r,2100));
   const gateAuto = await page.evaluate(()=>({thr:document.querySelector('#gateThresh').value, out:document.querySelector('#gateThreshOut').textContent}));

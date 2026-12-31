@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090c">
+<title>Call Common Joe · The Hot Hour</title>
+<meta name="description" content="Bring your take to The Hot Hour with Common Joe on ReactivVibeAI Radio. Call in from your browser when Joe opens the lines.">
+<meta property="og:title" content="Call The Hot Hour with Common Joe">
+<meta property="og:description" content="Join the listener line on ReactivVibeAI Radio.">
+<meta property="og:image" content="https://radio.common-joe.com/common-joe.png">
+<meta property="og:image:alt" content="COMMON–JOE. Common by name. Uncommon light.">
+<link rel="icon" href="/reactivvibeai.png" type="image/png">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--hot:#ec4546;--mint:#65e7bd;--cream:#fff4df;--muted:#b5b3b4;font:16px/1.5 "Segoe UI",system-ui,sans-serif;background:#09090c;color:#f8f7f5}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 14% 50%,#5a131750,transparent 57%);display:grid;grid-template-rows:auto 1fr auto}
+body>*{width:min(1070px,90%);margin:auto}
+header,footer,.row,.brand,button,.state{display:flex;align-items:center;gap:10px}
+header,footer{justify-content:space-between;padding:23px 0;flex-wrap:wrap}
+header{border-bottom:1px solid #ffffff24}
+.brand{font-weight:700;letter-spacing:-.5px;font-size:18px}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;width:20px;height:20px;flex:none}
+.brand svg{color:var(--hot);width:30px;height:30px;stroke-width:2.6}
+.tag,footer,.state,.kicker{font:600 12px/1.35 Consolas,monospace;text-transform:uppercase;letter-spacing:1.6px}
+.tag,footer{color:var(--muted)}
+footer{border-top:1px solid #ffffff24;font-size:11px}
+main{display:grid;grid-template-columns:1fr minmax(385px,44%);gap:7%;align-items:center;padding:30px 0}
+.cover{color:var(--cream);min-width:0}
+.kicker{color:var(--hot);display:flex;gap:14px;align-items:center;margin-bottom:18px}
+.kicker:before{content:"";width:34px;height:2px;background:currentColor}
+h1,h2,p{margin:0}
+h1{font:1000 clamp(78px,10vw,128px)/.88 "Arial Black","Segoe UI",system-ui,sans-serif;letter-spacing:-.057em;transform:skew(-6deg);text-transform:uppercase}
+h1 span{display:block;color:var(--hot)}
+.byline{font-size:clamp(23px,2.6vw,32px);margin:18px 0 26px;letter-spacing:-1px}
+.byline b{font-weight:780}
+.wave{display:flex;align-items:center;justify-content:space-between;gap:2px;width:92%;height:66px}
+.wave i{background:var(--hot);flex:1;max-width:5px;border-radius:4px}
+.card{border:1px solid #ffffff20;background:linear-gradient(140deg,#1e1e24,#121215);border-radius:22px;padding:clamp(24px,3vw,38px);box-shadow:0 22px 80px #0004;min-width:0}
+.state{display:inline-flex;gap:8px;font-size:11px;background:#ffffff0c;color:#d4d4d7;padding:6px 11px;border-radius:60px}
+.state:before{content:"";background:currentColor;width:7px;height:7px;border-radius:50%;box-shadow:0 0 9px currentColor}
+.state.open{color:var(--mint);background:#0a4037}.state.live{color:#ffa096;background:#561c22}
+h2{font-size:clamp(27px,3vw,36px);margin:14px 0 6px;line-height:1.15;letter-spacing:-1px}
+p,.consent{color:var(--muted);font-size:15px}
+form{margin-top:20px;display:grid;gap:15px}
+label{font-size:14px;font-weight:620}
+input,textarea,button{font:inherit;color:inherit}
+input:not([type=checkbox]),textarea{display:block;width:100%;background:#101115;border:1px solid #44464f;border-radius:10px;margin-top:6px;padding:11px 13px;resize:vertical;font-size:16px;font-weight:400}
+textarea{min-height:78px}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.consent{display:flex;gap:10px;line-height:1.45;font-size:13px;font-weight:400;cursor:pointer}
+input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:var(--hot);margin:1px 0}
+button{min-height:48px;border:1px solid #ffffff2c;border-radius:10px;background:#33353c;justify-content:center;font-weight:680;width:100%;cursor:pointer;padding:10px}
+button:hover{filter:brightness(1.1)}button:disabled{opacity:.6;cursor:default}
+.primary{background:#c72732;color:white;border-color:transparent}
+#retry,.controls{margin-top:22px}
+#leave{color:#ff9685}
+.level{background:#111316;height:7px;overflow:hidden;border-radius:4px;flex:1}
+#meter{width:100%;height:100%;background:var(--mint);transform-origin:left;transform:scaleX(0)}
+#sound{color:var(--muted);font-size:13px;margin:26px 0 12px}
+#result{margin-top:14px;color:var(--cream);font-size:14px}
+#result:empty{display:none}
+@media(max-width:800px){
+ body>*{width:min(91%,490px)}main{display:block;padding:28px 0}header,footer{padding:16px 0}.tag{font-size:10px}
+ .cover{position:relative}.kicker{display:none}h1{font-size:clamp(46px,11.6vw,66px);line-height:.94;letter-spacing:-.05em}
+ h1 span{display:inline}.byline{font-size:21px;margin:6px 0 23px;letter-spacing:-.6px}.wave{height:27px;position:absolute;bottom:2px;right:0;width:30%;gap:1px}
+ .wave i:nth-child(2n){display:none}.card{padding:22px}.brand{font-size:16px}footer{font-size:10px;letter-spacing:1px}
+}
+@media(max-width:380px){.tag{display:none}.wave{width:25%}.card{padding:18px}.controls{flex-wrap:wrap}}
+a{color:inherit;text-decoration:none}a:hover{color:#f0d080}
+.joe{display:grid;justify-items:center;gap:5px}
+.wordmark{display:block;width:252px;height:30px;color:var(--cream);font:26px/1.1 Georgia,serif;letter-spacing:4px;text-align:center}
+.wordmark span,.byline b,.kicker{color:#efc978}
+.wordmark.art{background:url(/common-joe.png) center 44.9%/127% auto no-repeat;mix-blend-mode:screen;filter:contrast(1.4) brightness(1.06);color:transparent;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.wordmark.art span{color:transparent}
+.motto{font-size:10px;line-height:1.2;letter-spacing:1.5px;text-transform:uppercase;color:#bfbab1}
+.brand img{mix-blend-mode:screen;border-radius:50%}.brand{line-height:1}.brand small{display:block;letter-spacing:5px;text-transform:uppercase;margin-top:6px;font-size:10px}
+.red{color:#ff6262}.wave i{box-shadow:0 0 18px #ff112644}
+footer .row{flex-wrap:wrap;gap:16px}.byline b{font-family:Georgia,serif;font-weight:500}
+@media(max-width:580px){
+ .wordmark{width:160px;height:20px;font-size:17px;letter-spacing:2px}
+ .motto{font-size:7px;letter-spacing:.8px}
+ .brand{font-size:14px;gap:5px}.brand img{width:36px;height:36px}
+ .brand small{font-size:8px;letter-spacing:3px;margin-top:4px}
+ footer .row{font-size:10px;letter-spacing:.4px;gap:7px}header{gap:4px}
+}
+@media(max-width:360px){.wordmark{width:132px;font-size:14px;height:17px}.motto{font-size:6px;letter-spacing:.5px}.brand{font-size:13px}.brand img{width:30px;height:30px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="joe" href="https://common-joe.com/" target="_blank" rel="noopener" aria-label="Common Joe homepage">
+    <span class="wordmark">COMMON<span>–</span>JOE</span>
+    <span class="motto">Common by name. Uncommon light.</span>
+  </a>
+  <a class="brand" href="https://reactivvibeai.com/" target="_blank" rel="noopener">
+    <img alt="" width="54" height="54" src="/reactivvibeai.png">
+    <span>Reactiv<span class="red">Vibe</span>AI<small>Radio</small></span>
+  </a>
+</header>
+<main>
+  <section class="cover" aria-label="The Hot Hour with Common Joe">
+    <div class="kicker">Listener line</div>
+    <h1>The Hot <span>Hour</span></h1>
+    <div class="byline">with <b>Common Joe</b></div>
+    <div class="wave" aria-hidden="true"></div>
+  </section>
+  <section class="card">
+    <div role="status"><span class="state" id="badge">Checking lines</span>
+      <h2 id="title">Call the show</h2>
+      <p id="note">Checking whether Joe is taking calls…</p>
+    </div>
+    <form id="request" hidden>
+      <label>On-air name<input required maxlength="32" id="name" placeholder="First name or nickname" autocomplete="off"></label>
+      <label>What’s on your mind?<textarea required id="topic" rows="2" maxlength="160" placeholder="Give Joe your take in a sentence."></textarea></label>
+      <label class="consent"><input type="checkbox" required id="consent">I agree that if Joe takes my call, my voice and on-air name may be recorded and broadcast. My mic will connect to Joe as soon as he picks up.</label>
+      <button class="primary" id="join"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3H3c0 10 8 18 18 18v-5l-5-2-2 2c-3-1-5-3-6-6l2-2-2-5Z"/></svg>Join the line</button>
+    </form>
+    <button hidden id="retry">Check again</button>
+    <div hidden class="row" id="sound"><span id="mic">Your mic</span><div class="level"><div id="meter"></div></div></div>
+    <div class="row controls" hidden><button id="mute" aria-pressed="false">Mute mic</button><button id="leave">Leave line</button></div>
+    <p id="result" role="alert"></p>
+  </section>
+</main>
+<footer><span class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4a9 9 0 1 1 18 0v4M3 14h5v7H5a2 2 0 0 1-2-2ZM21 14h-5v7h3a2 2 0 0 0 2-2Z"/></svg>Use headphones to prevent echo</span><div class="row"><a href="https://common-joe.com/" target="_blank" rel="noopener">Common-Joe.com ↗</a><a href="https://reactivvibeai.com/radio" target="_blank" rel="noopener">ReactivVibeAI Radio ↗</a></div></footer>
+<script src="/call-audio.js"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const mark=new Image();
+mark.onload=()=>$('.wordmark').classList.add('art');
+mark.src='/common-joe.png';
+for(let i=0;i<78;i++){
+  const bar=document.createElement('i');
+  bar.style.height=(7+Math.pow(Math.sin(i*.187),2)*48+Math.sin(i*8.17)**2*40)+'%';
+  $('.wave').append(bar);
+}
+let active=null,poll=0;
+function show(badge,title,note,style=''){
+  $('#badge').textContent=badge;$('#badge').className='state '+style;
+  $('#title').textContent=title;$('#note').textContent=note;
+}
+async function check(){
+  if(active)return;
+  const id=++poll;
+  try{
+    const res=await fetch('/api/lines',{cache:'no-store',signal:AbortSignal.timeout?.(7000)});
+    if(!res.ok)throw Error();
+    const info=await res.json();
+    if(id!==poll||active)return;
+    if(info.open&&!info.full){
+      show('Lines open','Call the show','Joe sees your name and topic. Your mic stays local while you wait.','open');
+      $('#request').hidden=false;$('#retry').hidden=true;return;
+    }
+    if(info.full)show('Line full','Hang tight','Joe’s waiting room is full. This page checks for a spot automatically.');
+    else show('Lines closed','Catch the next call-in','Joe isn’t taking calls right now. Keep this page open and the form will appear when the lines open.');
+  }catch{
+    if(id!==poll||active)return;
+    show('Offline','Can’t reach the studio','Check your connection and try again.');
+  }
+  $('#request').hidden=true;$('#retry').hidden=false;
+}
+function finish(session,message){
+  if(session!==active)return;
+  active=null;
+  session.line?.close();
+  $('#mute').onclick=null;
+  session.stream?.getTracks().forEach(t=>t.stop());
+  session.ctx?.close().catch(()=>{});
+  cancelAnimationFrame(session.frame);
+  $('#sound').hidden=$('.controls').hidden=true;
+  show('Disconnected','Call ended','Checking the lines…');
+  $('#result').textContent=message||'You’ve left the line.';
+  $('#consent').checked=false;
+  if(session.line){$('#name').value='';$('#topic').value='';}
+  check();
+}
+function update(session,state){
+  if(active!==session)return;
+  if(state.type==='waiting')show('In line · #'+state.position,'You’re in the queue','Keep this page open and your screen awake. Your mic stays local. Joe will hear you when he takes your call.','open');
+  if(state.type==='live'){
+    show('Connected','You’re with Joe','You’re in the studio mix. Your call may be recorded and broadcast.','live');
+    $('#leave').textContent='Hang up';
+    session.ctx.resume().catch(()=>{});
+  }
+}
+$('#request').onsubmit=async e=>{
+  e.preventDefault();
+  if(active)return;
+  const name=$('#name').value.trim(),topic=$('#topic').value.trim();
+  if(!name||!topic){$('#result').textContent='Enter a name and a short topic.';return;}
+  const session=active={};
+  poll++;
+  $('#request').hidden=true;$('#result').textContent='';
+  $('.controls').hidden=false;$('#leave').textContent='Leave line';$('#mute').disabled=true;
+  show('Mic check','Allow microphone access','Use headphones and keep this page in the foreground.');
+  try{
+    session.ctx=new AudioContext();
+    await DeckLine.prepare(session.ctx);
+    if(active!==session)return;
+    const stream=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+    if(active!==session){stream.getTracks().forEach(t=>t.stop());return;}
+    session.stream=stream;
+    const track=stream.getAudioTracks()[0];
+    track.onended=()=>finish(session,'Microphone disconnected. Please try again.');
+    const input=session.ctx.createMediaStreamSource(stream);
+    const meter=session.ctx.createAnalyser();meter.fftSize=512;input.connect(meter);
+    const values=new Float32Array(512);
+    function draw(){
+      meter.getFloatTimeDomainData(values);
+      let level=0;
+      for(const n of values)level=Math.max(level,Math.abs(n));
+      $('#meter').style.transform='scaleX('+Math.min(1,level*3)+')';
+      session.frame=requestAnimationFrame(draw);
+    }
+    draw();
+    $('#sound').hidden=false;$('#mute').disabled=false;
+    function label(){
+      $('#mute').textContent=track.enabled?'Mute mic':'Unmute';
+      $('#mute').setAttribute('aria-pressed',String(!track.enabled));
+      $('#mic').textContent=track.enabled?'Your mic':'Muted';
+    }
+    label();
+    $('#mute').onclick=()=>{track.enabled=!track.enabled;label();};
+    show('Joining','Connecting to Joe…','Your mic stays local until Joe picks up.');
+    session.line=new DeckLine({role:'guest',ctx:session.ctx,inputs:[input],output:session.ctx.destination,
+      join:{type:'join',name,topic,consent:$('#consent').checked},
+      update:state=>update(session,state),closed:reason=>finish(session,reason)});
+  }catch(err){
+    finish(session,err.name==='NotAllowedError'?'Allow microphone access in this browser and try again.':'Could not start audio. Check your microphone and use a current browser.');
+  }
+};
+$('#leave').onclick=()=>{if(active)finish(active);};
+$('#retry').onclick=check;
+window.addEventListener('pagehide',()=>{if(active)finish(active);});
+window.addEventListener('pageshow',check);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){check();active?.ctx?.resume().catch(()=>{});}});
+setInterval(()=>{if(!document.hidden)check();},8000);
+</script>
+</body>
+</html>

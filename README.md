@@ -4,9 +4,10 @@ Private recording studio at [radio.common-joe.com](https://radio.common-joe.com)
 
 ## Run it locally
 
-Use Node 20 or newer. The server needs no third-party packages.
+Use Node 20 or newer. The call relay uses the ws package.
 
 ```sh
+npm install
 npm run setup
 npm start
 ```
@@ -16,13 +17,21 @@ Save the generated password, then open [the local studio](http://127.0.0.1:4782)
 ## Run a show
 
 1. Select your microphone and calibrate the gate in a quiet room. Mic monitoring is off by default. Use headphones before enabling Monitor. The full mix still records your mic.
-2. Open Prompter. Edit **My script** or pick news topics. Refresh previews a rundown. Numbered buttons jump to stories. Open the linked originals and check the wording before going on air. The five desks use The Guardian, BBC News and NASA feeds with a five-minute server cache and a 48-hour publication window. Missing feeds are skipped. The headlines version reads publisher text and prepared questions. For broadcast use, check permissions and adapt it in your own words.
+2. The prompter is on the Studio page beside the mixer. Edit **My script** or pick news topics. Refresh previews a rundown. Numbered buttons jump to stories. Open the linked originals and check the wording before going on air. The five desks use The Guardian, BBC News and NASA feeds with a five-minute server cache and a 48-hour publication window. Missing feeds are skipped. The headlines version reads publisher text and prepared questions. For broadcast use, check permissions and adapt it in your own words.
 3. **Start show** requests the latest set and rolls it without starting a recording. Review edits using Roll instead of Start show, which replaces the news draft. Voice trigger arms browser speech recognition for the words “Start show”. Browser support varies. Speech may go to the browser provider and listening stops on mute, timeout or command. Your personal script and news copy stay separate. News edits last for this page session.
-4. Use **AI co-host → Connect** with headphones. Use a session API key or set `OPENAI_API_KEY` on the studio server. The session option keeps the key only in server memory for that sign-in. Forget it from the same dialog or sign out. Keys never go into local storage. OpenAI API usage is billed separately. The optional AI-written brief sends selected public stories to the Responses API. Check AI copy before reading it.
-5. During an OpenAI voice session, the processed mic goes to the Realtime API by WebRTC. The returning voice is a separate channel. No playlist, pad or master feed is sent. This is a new model session with no prior chat history. Conversation responds automatically and accepts “Start show”. Loading a news show switches to cue mode so the co-host waits while you read. Press C at a question, then T to keep rolling. Choose Manage to resume free conversation, cut the reply or disconnect. Recording controls do not disconnect the call. Tell the audience the second voice is AI. Reconnect between long sessions if needed. The optional **Bring in a voice tab** route captures shared tab audio only. That tab handles its own mic, mute and privacy. Choose the voice tab, enable share audio and avoid sharing the studio itself.
-6. Select full mix or mic only, then press R. Stop to save the take. Full mix includes the co-host, pads and music. Mic only excludes them and bypasses master volume. Mute applies to mic capture and the built-in AI connection. Add markers with F. You can play, download or delete takes and export marker times in Recordings.
+4. For optional AI-written news copy, open **AI writing settings** in News desk. Use a session API key or set OPENAI_API_KEY on the studio server. A session key stays in server memory for that sign-in. Forget it from the same panel or sign out. AI-written briefs send selected public stories to the Responses API and incur separate usage charges. Check the copy before reading it.
+5. Under **Callers**, copy the public link and press **Open lines** when ready. Only one signed-in studio tab can manage the lines. Read the names and topics, then **Take live** or **Pass**. Wear headphones. Taking a call immediately connects the guest to your unmuted mic, music and pads. The caller fader changes their volume in your headphones and the mix. Press **Hang up** or C to end a call. **Close lines** ends the call and releases everyone waiting.
+6. Select full mix or mic only, then press R. Stop to save the take. Full mix includes the active caller, pads and music. Mic only excludes them and bypasses master volume. Mute cuts the mic in both the mix and the caller feed. Pausing or stopping the recorder does not disconnect the caller. Add markers with F. You can play, download or delete takes and export marker times in Recordings.
 
-**Background loop:** the loop button in the Music transport repeats the current track when it ends (repeat-one), so a music bed keeps playing under the show. The setting is saved per browser (`radiodeck.loop`). Manual Next still skips to the next track.
+## Listener line
+
+Share [the public page](https://radio.common-joe.com/call). This is a browser audio call with Joe. There is no phone number or public broadcast. Use a current browser over HTTPS, headphones and a stable connection. Keep the tab visible and the device awake. The page checks for open lines every eight seconds. Visitors can submit a display name and topic after consenting to possible recording and broadcast. The local mic check runs while they wait. Audio only flows once Joe selects a guest.
+
+The line starts closed. The queue holds up to 12 connections including one active caller, with a 30-minute wait limit. Only the studio gets names and topics. Waiting callers see their place. The server relays 24 kHz mono PCM over secure WebSockets without storing the conversation. Allow about 400 kbps in each direction per connected participant. The studio may record locally. Disconnecting or signing out of the controlling studio closes the lines.
+
+## Music
+
+The **loop button** in the Music transport repeats the current track when it ends (repeat-one), so a music bed keeps playing under the show. The setting is saved per browser (`radiodeck.loop`). Manual Next still skips to the next track.
 
 ## Sample pads
 
@@ -34,11 +43,12 @@ See [sample credits and durations](SAMPLES.md). Run `npm run test:pads` to check
 
 Finished takes and custom pads live in IndexedDB for this browser profile and origin. Download important takes. Clearing site data, private browsing or storage eviction can remove them. Unfinished recordings stay in memory. Sessions and browser storage are independent. Anyone who controls the local browser profile may be able to read its files. The track queue and news edits reset on reload. Recordings are WebM/Opus or a browser-supported fallback. No broadcast stream goes public.
 
-Press 1 through = for pads, Esc to cut pads, Space to play or pause a track, M to mute, R to record or stop, P to pause or resume a recording, F to mark, C to cue the co-host and T to toggle the prompter. Drop a file on a pad to replace it, right-click to reset it, or drop multiple songs onto Music.
+Press 1 through = for pads, Esc to cut pads, Space to play or pause a track, M to mute, R to record or stop, P to pause or resume a recording, F to mark, C to hang up the active caller and T to toggle the prompter. Drop a file on a pad to replace it, right-click to reset it, or drop multiple songs onto Music.
 
 ## Service and tests
 
 - `server.js` serves the login and gated app, checks origin and host, limits login attempts and expires sessions after 12 hours. It listens on loopback. `DECK_ORIGIN` must match the public HTTPS origin behind nginx. The proxy must set Host and overwrite X-Real-IP. Restarting invalidates existing sessions.
-- `news.js` handles RSS and optional structured AI copy. `voice.js` handles the [Realtime WebRTC exchange](https://developers.openai.com/api/docs/guides/voice-webrtc?voice-api=realtime). Override model IDs with `DECK_WRITER` and `DECK_VOICE_MODEL`. The VPS user service optionally loads `~/.radio-deck/studio.env` with mode 600.
-- See [deployment notes](AGENT-SSH.md). Do not publish the static file or personal configuration.
-- Install test dependencies with `npm install`. Set `CHROME_PATH` if Chrome is outside the standard locations. Run `npm test`, `npm run test:audio`, `npm run test:studio` and `npm run test:loop`. Tests use a synthetic mic. The studio suite fetches live feeds, simulates a final browser speech result and uses a local WebRTC peer. It makes no paid model calls.
+- News feeds and optional structured AI copy live in news.js. Use DECK_WRITER to override the model. The VPS user service optionally loads ~/.radio-deck/studio.env with mode 600.
+- The call relay lives in lines.js. The two browsers share call-audio.js and line-worklet.js. Configure nginx to forward WebSocket upgrades for /line/ and overwrite X-Real-IP. The anonymous status endpoint /api/lines only reports whether lines are open or full.
+- See [deployment notes](AGENT-SSH.md). Keep personal configuration outside the repository.
+- Set CHROME_PATH if Chrome is outside the standard locations. Run npm test, npm run test:audio, npm run test:studio, npm run test:loop, npm run test:pads and npm run test:calls. Tests use synthetic mics. The studio suite fetches live feeds and simulates a final browser speech result. The call suite uses separate studio and guest browser contexts and verifies the recorded audio. There are no paid model calls.

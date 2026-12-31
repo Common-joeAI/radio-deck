@@ -5,7 +5,7 @@ const path=require('node:path');
 const {randomBytes}=require('node:crypto');
 const {readOwner,dir}=require('./account');
 const {brief,feeds}=require('./news');
-const {call}=require('./voice');
+const {attachLines}=require('./lines');
 
 const port=Number(process.env.PORT || 4782);
 const site=new URL(process.env.DECK_ORIGIN || 'http://127.0.0.1:'+port);
@@ -34,7 +34,7 @@ async function body(req) {
 function createServer(){
   const verify=readOwner();
   const sessions=new Map(),limits=new Map();
-  let checking=false, writing=false, calling=false;
+  let checking=false, writing=false;
   function limit(id,max,period){
     const now=Date.now();
     for(const [k,v] of limits) if(v.until<=now) limits.delete(k);
@@ -42,8 +42,15 @@ function createServer(){
     limits.set(id,item);
     if(++item.count>max)throw fail(429,'Too many requests. Try again in a few minutes.');
   }
+  function sessionId(req){
+    return (req.headers.cookie||'').split(/;\s*/).find(c=>c.startsWith(sessionName+'='))?.slice(sessionName.length+1);
+  }
+  function signOut(id){
+    lines.revoke(sessions.get(id));
+    sessions.delete(id);
+  }
   function expireSessions(){
-    for(const [k,entry] of sessions)if(entry.expires<=Date.now())sessions.delete(k);
+    for(const [k,entry] of sessions)if(entry.expires<=Date.now())signOut(k);
   }
   const sweep=setInterval(expireSessions,60_000);
   sweep.unref();
@@ -57,18 +64,31 @@ function createServer(){
     res.setHeader('Referrer-Policy','no-referrer');
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('X-Frame-Options','DENY');
-    res.setHeader('Permissions-Policy','camera=(), microphone=(self), display-capture=(self)');
+    res.setHeader('Permissions-Policy','camera=(), microphone=(self), display-capture=()');
     try{
       if(req.headers.host!==site.host) throw fail(403,'Unexpected host');
       const url=req.url.split('?')[0];
       const nonce=token();
-      res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' blob:; media-src 'self' blob:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'nonce-"+nonce+"'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
-      const sid=(req.headers.cookie||'').split(/;\s*/).find(c=>c.startsWith(sessionName+'='))?.slice(sessionName.length+1);
+      res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' blob: "+(secure?"wss:":"ws:")+"//"+site.host+"; media-src 'self' blob:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-"+nonce+"'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+      const sid=sessionId(req);
       expireSessions();
       const auth=sessions.has(sid);
-      if(req.method==='GET' && (url==='/' || url==='/index.html')){
-        const html=await readFile(path.join(__dirname,auth?'index.html':'login.html'),'utf8');
-        return send(200,html.replaceAll('<script>','<script nonce="'+nonce+'">'),'text/html');
+      if(req.method==='GET'){
+        if(url==='/common-joe.png'||url==='/reactivvibeai.png'){
+          const image=await readFile(path.join(dir,url.slice(1))).catch(()=>null);
+          if(!image)return send(404,{error:'No artwork'});
+          res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public, max-age=86400'});
+          return res.end(image);
+        }
+        if(url==='/api/lines')return send(200,lines.publicState());
+        if(url==='/call-audio.js'||url==='/line-worklet.js'){
+          return send(200,await readFile(path.join(__dirname,url.slice(1))),'text/javascript');
+        }
+        const guest=url==='/call'||url==='/call/';
+        if(guest||url==='/'||url==='/index.html'){
+          const html=await readFile(path.join(__dirname,guest?'call.html':auth?'index.html':'login.html'),'utf8');
+          return send(200,html.replaceAll('<script>','<script nonce="'+nonce+'">'),'text/html');
+        }
       }
       if(req.method==='POST' && req.headers.origin!==site.origin)throw fail(403,'Return to the studio to try again.');
       if(req.method==='POST' && url==='/api/login'){
@@ -81,7 +101,7 @@ function createServer(){
           if(typeof password!=='string'||password.length>256||!await verify(password))throw fail(401,'Incorrect password.');
         }finally{checking=false;}
         limits.delete(id);
-        sessions.delete(sid);
+        signOut(sid);
         const session=token();
         sessions.set(session,{expires:Date.now()+lifetime*1000});
         cookie(session,lifetime);
@@ -92,16 +112,16 @@ function createServer(){
       const apiKey=key || active.apiKey;
       if(req.method==='GET' && url==='/api/status'){
         const intro=await readFile(path.join(dir,'intro.txt'),'utf8').catch(()=>'');
-        return send(200,{voice:!!apiKey,serverKey:!!key,topics:feeds.map(f=>f[0]),intro});
+        return send(200,{writer:!!apiKey,serverKey:!!key,topics:feeds.map(f=>f[0]),intro});
       }
       if(req.method!=='POST')throw fail(404,'Not found');
-      if(url==='/api/logout'){sessions.delete(sid);cookie('',0);return send(200,{ok:true});}
+      if(url==='/api/logout'){signOut(sid);cookie('',0);return send(200,{ok:true});}
       const data=await body(req);
-      if(url==='/api/voice-key'){
+      if(url==='/api/writer-key'){
         if(key)throw fail(409,'The server is already configured.');
         if(typeof data.key!=='string'||(data.key&&!/^sk-[a-zA-Z0-9_-]{16,512}$/.test(data.key)))throw fail(400,'Check your OpenAI API key.');
         active.apiKey=data.key;
-        return send(200,{voice:!!active.apiKey});
+        return send(200,{writer:!!active.apiKey});
       }
       if(url==='/api/brief'){
         limit('news',12,60e3);
@@ -111,19 +131,13 @@ function createServer(){
         catch{throw fail(503,'No fresh stories from those desks. Try another topic or check your connection.');}
         finally{writing=false;}
       }
-      if(url==='/api/call'){
-        limit('voice',5,60e3);
-        if(calling)throw fail(409,'A call is connecting.');
-        calling=true;
-        try{
-          const answer=await call(data,apiKey);
-          return send(answer.error?502:200,answer);
-        }catch{throw fail(502,'Voice service unreachable. Try again.');}
-        finally{calling=false;}
-      }
       throw fail(404,'Not found');
     }catch(e){send(e.status||500,{error:e.status?e.message:'Studio service unavailable.'});}
   });
+  const lines=attachLines(server,{site,limit,session(req){
+    expireSessions();
+    return sessions.get(sessionId(req));
+  }});
   server.once('close',()=>clearInterval(sweep));
   return server;
 }
