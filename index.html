@@ -126,6 +126,7 @@ details{margin-top:12px;border-top:1px solid var(--line)}summary{padding-top:12p
 .transport{justify-content:center;gap:18px;margin:4px 0 12px}
 #playBtn{height:46px;width:46px;background:#f1f2f8;color:#16151d;border-radius:50%;padding:0}
 .transport svg{height:20px;width:20px}
+#loopBtn[aria-pressed=true]{background:#15362f;color:var(--mint);border-color:#2b7163}
 #queueList{flex:1;min-height:94px;max-height:155px;overflow-y:auto;margin-top:5px;display:flex;flex-direction:column}
 .q-item{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}.q-item.active{color:#c4b6ff}
 .q-btns{margin-left:auto;gap:3px}.q-btns button{padding:0 6px;min-height:28px}
@@ -323,6 +324,7 @@ dialog p{color:#c9cfd9}#keys{margin:0;display:grid;grid-template-columns:auto 1f
           <button id="prevBtn" class="icon" title="Previous" aria-label="Previous"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5v14M19 5v14L8 12z"/></svg></button>
           <button id="playBtn" title="Play / pause (Space)" aria-label="Play"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></svg></button>
           <button id="nextBtn" class="icon" title="Next" aria-label="Next"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M19 5v14M5 5v14l11-7z"/></svg></button>
+          <button id="loopBtn" class="icon" title="Loop the current track" aria-label="Loop current track" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
         </div>
         <div class="slider-row"><label for="musicVol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm13-1q3 4 0 8m3-11q5 7 0 14"/></svg>Music</label><input id="musicVol" type="range" min="0" max="100" value="80"><output>80%</output></div>
         <label class="switch" title="Automatically lower music while you or the co-host speak">Auto-duck music<input type="checkbox" id="duckToggle" checked></label>
@@ -443,11 +445,12 @@ const S = {
   micAnalyser:null, masterAnalyser:null, gateAnalyser:null,
   gateBuf:null, micBuf:null, masterBuf:null,
   scope:null, scopeCtx:null,
-  audioEl:null, musicSource:null, queue:[], current:-1, playing:false, uid:0,
+  audioEl:null, musicSource:null, queue:[], current:-1, playing:false, loop:false, uid:0,
   recState:'idle', recorder:null, recPaused:false, recElapsed:0, recSegStart:0, recTick:null,
   recSource:'mix', recDurAtStop:0, recordings:[], noteTimer:null,
   pads:[], padEls:[], padEditIdx:-1
 };
+try{ S.loop = localStorage.getItem('radiodeck.loop') === '1'; }catch(e){}
 
 /* ============================================================
    audio engine
@@ -476,6 +479,7 @@ const svgIcons={
   "music": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M9 17V5l12-2v12M9 9l12-2M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Zm12-2a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Z\"/></svg>",
   "prev": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M5 5v14M19 5v14L8 12z\"/></svg>",
   "next": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M19 5v14M5 5v14l11-7z\"/></svg>",
+  "loop": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3\"/></svg>",
   "play": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M6 4v16l14-8z\"/></svg>",
   "plus": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M12 5v14M5 12h14\"/></svg>",
   "focus": "<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\"><path d=\"M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6\"/></svg>",
@@ -1133,6 +1137,12 @@ function initAudio(){
   a.addEventListener('play', () => { S.playing = true; syncPlayUI(); updateNP(); });
   a.addEventListener('pause', () => { S.playing = false; syncPlayUI(); updateNP(); });
   a.addEventListener('ended', () => {
+    if(S.loop && S.queue[S.current]){
+      try{ a.currentTime = 0; }catch(e){}
+      resumeCtx();
+      const p = a.play(); if(p && p.catch) p.catch(err => console.warn('play blocked', err));
+      return;
+    }
     if(S.current < S.queue.length - 1){ setCurrent(S.current + 1, true); }
     else {
       try{ a.currentTime = 0; }catch(e){}
@@ -1479,6 +1489,19 @@ function nextTrack(auto){
     S.playing = false; syncPlayUI(); updateNP();
   }
 }
+function toggleLoop(){
+  S.loop = !S.loop;
+  try{ localStorage.setItem('radiodeck.loop', S.loop ? '1' : '0'); }catch(e){}
+  syncLoopUI(); updateNP();
+  if(typeof toast==='function') toast(S.loop ? 'Loop on: the current track repeats when it ends.' : 'Loop off.');
+}
+function syncLoopUI(){
+  const b = $('#loopBtn');
+  if(!b) return;
+  b.setAttribute('aria-pressed', S.loop ? 'true' : 'false');
+  b.title = S.loop ? 'Loop is ON: current track repeats when it ends' : 'Loop the current track';
+}
+
 function prevTrack(){
   if(!S.queue.length) return;
   const a = S.audioEl;
@@ -1535,7 +1558,7 @@ function updateNP(){
     return;
   }
   $('#npTitle').textContent = item.name;
-  $('#npMeta').textContent = (S.current + 1) + ' of ' + S.queue.length + ' · ' + (S.playing ? 'NOW PLAYING' : 'PAUSED');
+  $('#npMeta').textContent = (S.current + 1) + ' of ' + S.queue.length + ' · ' + (S.playing ? 'NOW PLAYING' : 'PAUSED') + (S.loop ? ' · LOOP' : '');
   $('#npDur').textContent = fmt(item.duration || (isFinite(S.audioEl.duration) ? S.audioEl.duration : 0));
 }
 
@@ -1832,6 +1855,8 @@ function wire(){
   $('#playBtn').addEventListener('click', playPause);
   $('#nextBtn').addEventListener('click', () => nextTrack(false));
   $('#prevBtn').addEventListener('click', prevTrack);
+  $('#loopBtn').addEventListener('click', toggleLoop);
+  syncLoopUI();
   $('#musicVol').addEventListener('input', e => {
     S.musicVol = (+e.target.value) / 100;
     if(S.musicGain) S.musicGain.gain.setTargetAtTime(S.musicVol, S.ctx.currentTime, 0.02);
@@ -1993,7 +2018,7 @@ async function init(){
 }
 
 // test / debug hook
-window.__deck = { S, triggerPad, addSongs, startRec, stopRec, toggleMute, playPause, setCurrent, startMic, applyComp };
+window.__deck = { S, triggerPad, addSongs, startRec, stopRec, toggleMute, playPause, setCurrent, startMic, applyComp, toggleLoop };
 
 if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
