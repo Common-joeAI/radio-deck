@@ -97,4 +97,4 @@ function commentary(s){
   const [hot,question,take]=angles[angle];
   return {hot,question,take,angle};
 }
-module.exports={commentary};
+module.exports={commentary,angleFor};

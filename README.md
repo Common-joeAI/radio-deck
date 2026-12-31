@@ -29,6 +29,8 @@ The first run uses AI, Technology and Politics. Pick a different mix in News des
 
 - **In the News** has sourced leads. The number beside each link cues the corresponding story.
 - **Hot Takes** offers short opinion lines and open questions for callers. Serious stories use restrained copy and stay out of the debate when other stories are available.
+- **Funny Stories** gives you two sourced setups with a beat, a punchline and a question for callers. Check the links and dates in News desk. Use **Swap** to replace one bit while keeping the rest of the script. If you already edited that bit, use **Edit** instead. Choose **Roll** to keep a preview you have customized. **Start show** builds a new rundown.
+- The comedy selection combines handpicked scripts with a seven-day search of UPI Odd News and Sky News Strange News. The feeds share the news cache. Topic and sensitivity filters narrow the selection but can miss context. Older handpicked items are introduced as throwbacks. The comedy segment works without a writer key.
 - **Joe’s Personal Take** features one editable draft. Select **Edit take** to choose a different story, reset the draft or save your rewrite with **Use this take**. The last twelve custom takes are stored locally by article URL. Jump between sections from the prompter, including in focus mode.
 
 Without a writer key, editorial.js matches original, reusable commentary to story themes. With AI writing selected, the writer can draft new copy using the supplied reporting. These drafts do not establish the host’s actual views. Review copy before recording. Private takes and listener comments are not sent to the writer.

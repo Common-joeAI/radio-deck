@@ -1,6 +1,7 @@
 'use strict';
 // A fixed set of RSS feeds. No arbitrary URL fetching, feed markup or links in spoken copy.
 const {commentary}=require('./editorial');
+const {oddFeeds,funnyStories,week}=require('./funny');
 const feeds = [
   ['AI', 'The Guardian', 'https://www.theguardian.com/technology/artificialintelligenceai/rss'],
   ['Technology', 'Ars Technica', 'https://feeds.arstechnica.com/arstechnica/index'],
@@ -25,7 +26,7 @@ function clean(s) {
     }).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
 }
 const hours = 3600e3;
-function parseFeed(xml, [topic, source, feed], now = Date.now()) {
+function parseFeed(xml, [topic, source, feed,articleHost], now = Date.now()) {
   const stories = [];
   for (const match of xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)) {
     const get = tag => clean(match[1].match(new RegExp('<'+tag+'(?: [^>]*)?>([\\s\\S]*?)</'+tag+'>','i'))?.[1] || '');
@@ -33,9 +34,10 @@ function parseFeed(xml, [topic, source, feed], now = Date.now()) {
     let link;
     try { link = new URL(get('link')); } catch { continue; }
     const root = source === 'BBC News' ? 'bbc.co.uk' : new URL(feed).hostname.replace(/^(www|feeds)\./,'');
-    if (link.protocol !== 'https:' || !(link.hostname === root || link.hostname.endsWith('.'+root)) || link.username || link.password) continue;
+    const valid=articleHost?link.hostname===articleHost:link.hostname===root||link.hostname.endsWith('.'+root);
+    if(link.protocol!=='https:'||!valid||link.port||link.username||link.password)continue;
     if (!title || title.length>200 || /live updates|as it happened|live blog|[–-] live$|[–-] podcast$|\| letters?$|^watch:|^listen:|^live:/i.test(title)) continue;
-    if (!Number.isFinite(at) || now-at>48*hours || at>now+300000) continue;
+    if (!Number.isFinite(at) || now-at>(topic==='Oddities'?week:48*hours) || at>now+300000) continue;
     if(source==='The Guardian'&&/\/(?:commentisfree|live|audio|video)\//.test(link.pathname))continue;
     const summary=get('description').replace(/(?:Continue reading|Read more|Sign up for|Follow the latest).*$/i,'').trim().slice(0,450);
     stories.push({topic,source,title,url:link.href,at,summary});
@@ -45,16 +47,17 @@ function parseFeed(xml, [topic, source, feed], now = Date.now()) {
 let cache;
 async function headlines() {
   if (cache && Date.now()-cache.time<5*60e3) return cache;
-  const groups = await Promise.all(feeds.map(async feed=>{
+  const groups = await Promise.all([...feeds,...oddFeeds].map(async feed=>{
     try {
       const res = await fetch(feed[2], {signal:AbortSignal.timeout(6500)});
       if (res.ok) return parseFeed(await res.text(),feed);
     } catch {}
     return [];
   }));
-  const stories=groups.flat();
+  const stories=groups.slice(0,feeds.length).flat();
+  const oddities=groups.slice(feeds.length).flat();
   if (!stories.length) throw Error('No fresh stories available. Check your network or try again shortly.');
-  return cache = {time:Date.now(),stories};
+  return cache = {time:Date.now(),stories,oddities};
 }
 
 // Rank recent reporting, favoring tools, creators, platforms and tech policy.
@@ -157,12 +160,13 @@ async function writeBrief(stories,key) {
   } catch {return {copy:copyFor(stories),mode:'Headlines · AI writer unavailable'};}
 }
 async function brief(topics,offset,key) {
-  const {stories,time}=await headlines();
+  const {stories,time,oddities}=await headlines();
   const requested=Array.isArray(topics)?topics:defaults;
   const selected=selectStories(stories,requested,offset);
   if(!selected.length)throw Error('No stories from those desks in the past 48 hours. Try other topics.');
   const {copy,mode}=await writeBrief(selected,key);
   const missing=desks.filter(t=>requested.includes(t)&&!selected.some(s=>s.topic===t));
-  return {time,mode,missing,stories:selected.map(({summary,...s},i)=>({...s,...copy[i]}))};
+  const funny=funnyStories(oddities,offset).filter(f=>!selected.some(s=>related(s,f)));
+  return {time,mode,missing,funny,stories:selected.map(({summary,...s},i)=>({...s,...copy[i]}))};
 }
 module.exports={brief,feeds,desks,parseFeed,copyFor,selectStories};

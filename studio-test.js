@@ -15,6 +15,7 @@ const dir=process.env.DECK_HOME=fs.mkdtempSync(path.join(os.tmpdir(),'deck-tests
 const {createOwner}=require('./account');
 const {createServer}=require('./server');
 const {parseFeed,feeds,selectStories,copyFor}=require('./news');
+const {oddFeeds,funnyStories,week}=require('./funny');
 const wait=t=>new Promise(r=>setTimeout(r,t));
 const password=crypto.randomBytes(24).toString('hex');
 async function test(){
@@ -40,6 +41,21 @@ async function test(){
   const serious=copyFor([story('Politics','Families remember victims of a mass shooting','serious')])[0];
   assert.equal(serious.angle,'serious');
   assert(copyFor(chosen).every(x=>x.hot&&x.question&&x.take));
+  const now=Date.parse('2026-12-31T01:00:00Z');
+  const unusual='https://www.upi.com/Odd_News/robot-at-work/';
+  const quirky=(url,age,title)=>item(now-age,url).replace('Story &amp; topic',title).replace('Desk','A robot took a turn at the counter.');
+  const live=parseFeed(quirky(unusual,3*86400e3,'A robot barista')+
+    quirky('https://www.upi.com.example.com/problem/',5000,'Robot server')+
+    quirky(unusual,week+1,'Another robot server'),oddFeeds[0],now);
+  assert.equal(live.length,1);
+  const poolOdd=funnyStories([...live,
+    {...live[0],title:'Robot crash leaves driver injured',url:unusual+'harm'},
+    {...live[0],title:'World record for lottery prizes',url:unusual+'gambling'},
+    {...live[0],title:'Robot barista in town',url:unusual+'duplicate'}],0,now);
+  assert.equal(poolOdd.filter(x=>x.url.includes('upi.com')).length,1);
+  assert(poolOdd.some(x=>x.url===unusual&&!x.archive));
+  assert(poolOdd.every(x=>x.setup&&x.punch&&x.question&&x.url.startsWith('https://')));
+  assert(funnyStories([],0,now+2*week).every(x=>x.archive));
   await createOwner(password);
   fs.writeFileSync(path.join(dir,'intro.txt'),('Test script paragraph for timing.\n\n').repeat(15));
   const server=createServer();let browser;
@@ -96,9 +112,11 @@ async function test(){
     await wait(550);await page.click('#roll');
     await page.screenshot({path:'news.png',fullPage:true});
     assert.deepEqual(await state(()=>[...document.querySelectorAll('#topics [aria-pressed=true]')].map(btn=>btn.textContent)),['AI','Technology','Politics']);
-    assert.equal(await state(()=>document.querySelectorAll('article .sectionCue').length),3);
+    assert.equal(await state(()=>document.querySelectorAll('article .sectionCue').length),4);
+    assert.equal(await state(()=>document.querySelectorAll('.funnyRow a').length),2);
+    assert.equal(await state(()=>[...document.querySelectorAll('article p')].filter(p=>p.textContent==='[Beat]').length),2);
     assert.equal(await state(()=>document.querySelectorAll('.source a.reddit').length),count);
-    for(const i of [0,1,2]){
+    for(const i of [0,1,2,3]){
       await page.click('[data-section="'+i+'"]');
       assert.equal(await state(()=>document.querySelector('#segments [aria-pressed=true]')?.dataset.section),String(i));
     }
@@ -108,12 +126,18 @@ async function test(){
     await state(()=>document.querySelector('#personalText').value='My edited test take.');
     await page.click('#useTake');
     assert(await state(()=>document.querySelector('article').textContent.includes('My edited test take.')));
+    const jokes=()=>state(()=>[...document.querySelectorAll('.funnyRow a')].map(a=>a.href));
+    const before=await jokes();
+    await page.click('.swapFunny');
+    const after=await jokes();
+    assert.notEqual(before[0],after[0]);assert.equal(before[1],after[1]);
+    assert(await state(()=>document.querySelector('article').textContent.includes('My edited test take.')));
     await page.click('#editTake');await page.click('#restoreTake');await page.click('#useTake');
     assert(await page.evaluate(value=>document.querySelector('article').textContent.includes(value),original));
     await page.setViewport({width:320,height:800});
     assert(await state(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await page.setViewport({width:1366,height:820});
-    console.log('Targeted desks, three segment jumps, source links and the personal take editor passed.');
+    console.log('Targeted desks, four segment jumps, funny story swap, source links and the personal take editor passed.');
     await page.select('#scriptMode','mine');
     assert.equal(await state(()=>document.querySelector('article').textContent),mine);
     assert(await state(()=>!document.querySelector('#sessionKey').hidden));
