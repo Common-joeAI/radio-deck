@@ -24,7 +24,7 @@ async function run(){
   const server=createServer(),errors=[];
   await new Promise(r=>server.listen(port,'127.0.0.1',r));
   try{
-    assert.deepEqual(await show(),{live:null,episodes:[]});
+    assert.deepEqual(await show(),{live:null,episodes:[],schedule:[]});
     const headers={origin:url,'content-type':'application/json'};
     assert.equal((await fetch(url+'/api/show',{method:'POST',headers,body:'{}'})).status,401);
     const denied=new WebSocket(url.replace('http','ws')+'/line/program',{origin:url});
@@ -100,6 +100,30 @@ async function run(){
     await studio.click('#cutObs');
     await obs.close();
     console.log('Video take, OBS video and mix, audio-only OBS, rejected invalid pairing, clean cut.');
+    await studio.click('#showDates');
+    await studio.waitForSelector('#manageDates:not([hidden])');
+    await studio.evaluate(()=>{
+      const time=Date.now()+86400000;
+      const fmt=d=>new Date(d-new Date(d).getTimezoneOffset()*60000).toISOString().slice(0,16);
+      document.querySelector('#slotStart').value=fmt(time);
+      document.querySelector('#slotEnd').value=fmt(time+3600000);
+      document.querySelector('#slotOpen').value=fmt(time+300000);
+      document.querySelector('#slotClose').value=fmt(time+2100000);
+    });
+    await studio.click('#saveDate');
+    await studio.waitForSelector('#dateList button');
+    assert.equal(showPage().state().schedule.length,1);
+    await page.emulateTimezone('America/New_York');
+    await page.goto(url+'/call#schedule');
+    await page.waitForSelector('#upcoming article');
+    assert.match(await page.$eval('#upcoming',e=>e.textContent),/New York.*Call-in window/);
+    assert.equal((await(await fetch(url+'/api/lines')).json()).open,false);
+    await studio.click('#dateList button:last-child');
+    await studio.waitForFunction(()=>!document.querySelector('#dateList button'));
+    await page.evaluate(()=>refreshShow());
+    assert.equal(await page.$eval('#scheduleEmpty',el=>el.hidden),false);
+    await studio.click('#closeVideo');
+    console.log('Published, converted and removed a local test slot without opening calls.');
     await studio.click('#watchSettings');
     await studio.type('#ytLink','https://www.youtube.com/live/aaaBBBB1234?si=discard');
     await studio.type('#twLink','https://www.twitch.tv/example');
@@ -143,7 +167,7 @@ async function run(){
     await studio.click('[data-view="takes"]');
     await studio.$eval('#recList video',el=>el.play());
     await studio.waitForFunction(()=>document.querySelector('#recList video').videoWidth>0);
-    assert.deepEqual(await show(),{live:null,episodes:[]});
+    assert.deepEqual(await show(),{live:null,episodes:[],schedule:[]});
     assert.deepEqual(errors,[]);
     console.log('Five viewing links, click-to-load player, removal, station-only replay persistence and local video playback passed.');
   }finally{

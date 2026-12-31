@@ -53,14 +53,41 @@ function watchLinks(data){
 function showPage(){
   const file=path.join(dir,'replays.json');
   let episodes=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):[];
+  const dates=path.join(dir,'schedule.json');
+  let schedule=fs.existsSync(dates)?JSON.parse(fs.readFileSync(dates,'utf8')):[];
   let airing=null;
+  function save(dest,list){
+    const tmp=dest+'.'+randomUUID();
+    fs.writeFileSync(tmp,JSON.stringify(list),{mode:0o600,flag:'wx'});
+    fs.renameSync(tmp,dest);
+  }
   function state(){
     if(airing && Math.min(airing.expires,airing.owner.expires)<=Date.now())airing=null;
-    return {live:airing?.watch||null,episodes};
+    return {live:airing?.watch||null,episodes,schedule:schedule.filter(slot=>slot.end>Date.now())};
   }
   function update(owner,data){
     state();
     switch(data.action){
+      case 'schedule':
+      case 'cancel':{
+        const list=state().schedule.filter(slot=>slot.id!==data.id);
+        if(data.action==='schedule'){
+          const {title,start,end,opens,closes}=data;
+          if(typeof title!=='string'||!title.trim()||title.length>90)invalid('Enter a show title.');
+          if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>=end||end<=Date.now()||end>8640000000000000||end-start>86400000)
+            invalid('Choose a show ending in the future, up to 24 hours long.');
+          if(opens!==null||closes!==null){
+            if(!Number.isSafeInteger(opens)||!Number.isSafeInteger(closes)||opens>=closes||closes>end||opens<start-3600000||closes<=start)
+              invalid('Calls can begin up to one hour early and must close during the show.');
+          }
+          if(list.some(s=>start<s.end&&end>s.start))invalid('That time overlaps another show.');
+          list.push({id:schedule.find(s=>s.id===data.id)?.id||randomUUID(),title:title.trim(),start,end,opens,closes});
+          list.sort((a,b)=>a.start-b.start);
+        }
+        save(dates,list);
+        schedule=list;
+        return {schedule};
+      }
       case 'start':
         if(airing)invalid('A live player is already listed. Hide it before changing shows.');
         airing={owner,watch:watchLinks(data),lease:randomUUID(),expires:Date.now()+120000};
@@ -80,9 +107,7 @@ function showPage(){
           if(typeof data.title!=='string'||!data.title.trim()||data.title.length>100)invalid('Enter the episode title, up to 100 characters.');
           list.unshift({title:data.title.trim(),url});
         }
-        const tmp=file+'.'+randomUUID();
-        fs.writeFileSync(tmp,JSON.stringify(list),{mode:0o600,flag:'wx'});
-        fs.renameSync(tmp,file);
+        save(file,list);
         episodes=list;
         return {episodes};
       }

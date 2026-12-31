@@ -49,6 +49,10 @@ Share [The Hot Hour](https://radio.common-joe.com/call). **Copy caller link** go
 
 The paired OBS source establishes a direct WebRTC connection without an external relay. The server carries connection setup only. The source stays blank without a paired studio. Try a local rehearsal if your browser, firewall or OBS build restricts WebRTC. Public playback depends on the external provider and has a delay. Choosing to join the call queue closes the embedded player.
 
+## Show schedule
+
+In Callers, open **Schedule** to add, edit or unlist a show. Enter dates in the studio computer’s local time zone. Listeners see their own local time at [Show schedule](https://radio.common-joe.com/call#schedule). Call-in windows are optional. A listing never opens a microphone, starts an OBS feed or accepts calls. The host controls the lines. Expired shows disappear automatically. With no upcoming shows the page says **Dates coming soon**. Keep the private schedule.json file with the other service data.
+
 ## Listener line
 
 Share [the public page](https://radio.common-joe.com/call). This is a browser audio call with Joe. Callers connect through their browsers. Joe may record or broadcast accepted calls. Use a current browser over HTTPS, headphones and a stable connection. Keep the tab visible and the device awake. The page checks for open lines every eight seconds. Visitors can submit a display name and topic after consenting to possible recording and broadcast. The local mic check runs while they wait. Audio only flows once Joe selects a guest.

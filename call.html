@@ -27,7 +27,7 @@
     <span class="wordmark">COMMON<span>–</span>JOE</span>
     <span class="motto">Common by name. Uncommon light.</span>
   </a>
-  <nav aria-label="Show navigation"><a href="#show">The show</a><a href="#segments">Segments</a><a href="#lines">Call in</a></nav>
+  <nav aria-label="Show navigation"><a href="#schedule">Schedule</a><a href="#segments">Segments</a><a href="#lines">Call in</a></nav>
   <a class="brand" href="https://reactivvibeai.com/radio" target="_blank" rel="noopener">
     <img alt="" width="54" height="54" src="/reactivvibeai.png">
     <span>Reactiv<span class="red">Vibe</span>AI<small>Radio</small></span>
@@ -55,6 +55,13 @@
   <p id="feedback" hidden>Hang up before playing the stream to avoid echo.</p>
 </section>
 <div class="band" aria-hidden="true"><div><span>AI &amp; Tech</span><i>✦</i><span>Politics</span><i>✦</i><span>Hot Takes</span><i>✦</i><span>Odd News</span><i>✦</i><span>Call-ins</span><i>✦</i><span>Creator Culture</span></div></div>
+<section id="schedule" aria-labelledby="scheduleTitle">
+  <div class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18M8 16h2m4 0h2"/></svg>Show schedule</div>
+  <div id="scheduleEmpty"><h2 id="scheduleTitle">Dates coming soon</h2>
+    <p>Show times and call-in windows will be posted here. Check the <a href="#lines">listener line</a> before you dial in.</p>
+  </div>
+  <div id="upcoming" hidden></div>
+</section>
 <div class="columns">
   <section id="segments">
     <div class="label"><svg aria-hidden="true" viewBox="0 0 32 22"><path d="M2 9v4m4-7v10m4-14v18m4-14v10m4-12v14m4-17v20m4-14v8m4-6v4"/></svg>The rundown</div>
@@ -119,6 +126,33 @@ $('#watch').onclick=()=>{
   $('#player').replaceChildren(player);
   $('#player').hidden=$('#hidePlayer').hidden=false;
 };
+function renderDates(slots){
+  const box=$('#upcoming'),empty=$('#scheduleEmpty');
+  box.hidden=!slots.length;empty.hidden=!!slots.length;
+  $('#schedule').setAttribute('aria-labelledby',slots.length?'nextShow':'scheduleTitle');
+  box.replaceChildren();
+  if(!slots.length)return;
+  const heading=document.createElement('h2');
+  heading.id='nextShow';heading.textContent='Upcoming shows';box.append(heading);
+  const label=document.createElement('p');
+  label.textContent='Your local time · '+Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_',' ');
+  box.append(label);
+  const full=new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',year:'numeric'});
+  const short=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
+  const range=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString()?short.formatRange(a,b):full.formatRange(a,b);
+  for(const slot of slots){
+    const row=document.createElement('article'),title=document.createElement('h3'),time=document.createElement('time'),calls=document.createElement('p');
+    title.textContent=slot.title;
+    time.dateTime=new Date(slot.start).toISOString();time.textContent=full.formatRange(slot.start,slot.end);
+    calls.textContent=slot.opens===null?'No calls scheduled':'Call-in window · '+range(slot.opens,slot.closes);
+    if(slot.opens!==null&&new Date(slot.opens).toDateString()!==new Date(slot.start).toDateString())calls.textContent='Call-in window · '+full.formatRange(slot.opens,slot.closes);
+    row.append(time,title,calls);
+    if(slot.opens!==null){
+      const a=document.createElement('a');a.href='#lines';a.textContent='Check the line ↓';row.append(a);
+    }
+    box.append(row);
+  }
+}
 async function refreshShow(){
   if(refreshing)return;
   refreshing=true;
@@ -128,6 +162,7 @@ async function refreshShow(){
     const info=await res.json();
     const snapshot=JSON.stringify(info);
     if(snapshot===latestShow)return;
+    renderDates(info.schedule||[]);
     latestShow=snapshot;
     if(broadcast?.id!==info.live?.id)stopWatching();
     broadcast=info.live;

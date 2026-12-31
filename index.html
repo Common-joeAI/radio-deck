@@ -494,6 +494,17 @@ article p.sectionCue{font-size:.65em;font-weight:700;letter-spacing:.05em;text-t
       <label>ReactivVibeAI<input id="rvLink" type="url" placeholder="https://reactivvibeai.com/live/common-joe"></label>
       <button class="hot" id="publishPlayer">Show live player on /call</button>
     </section>
+    <section id="manageDates" hidden>
+      <p id="dateZone"></p>
+      <label>Show title<input id="dateTitle" maxlength="90"></label>
+      <label>Show begins<input id="slotStart" type="datetime-local"></label>
+      <label>Show ends<input id="slotEnd" type="datetime-local"></label>
+      <p>Optional call-in window. Leave both blank for a show without calls. Open and close lines manually when ready.</p>
+      <label>Calls open<input id="slotOpen" type="datetime-local"></label>
+      <label>Calls close<input id="slotClose" type="datetime-local"></label>
+      <div class="row"><button id="saveDate" class="hot">Publish date</button><button id="resetDate">Clear</button></div>
+      <div id="dateList"></div>
+    </section>
     <section id="manageReplays" hidden>
       <p>Upload the finished recording to ReactivVibeAI. Paste its public episode link here to feature it on the show page. Reusing a link updates its title.</p>
       <label>Episode title<input id="epTitle" maxlength="100" placeholder="The Hot Hour · Episode 1"></label>
@@ -608,6 +619,7 @@ article p.sectionCue{font-size:.65em;font-weight:700;letter-spacing:.05em;text-t
     <section class="panel calls" aria-label="Callers">
       <div class="head">
         <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3H3c0 10 8 18 18 18v-5l-5-2-2 2c-3-1-5-3-6-6l2-2-2-5Z"/></svg>Callers</h2>
+        <button id="showDates" class="mini" title="Publish show dates and call-in times">Schedule</button>
         <span class="pill" id="lineBadge" role="status">Closed</span>
       </div>
       <div class="body">
@@ -2201,7 +2213,53 @@ function shutVideo(){
   if(S.recSource==='camera'&&S.recState!=='idle')stopRec();
   closeCamera();
 }
+function wireDates(){
+  let editing=null;
+  const fields={start:'#slotStart',end:'#slotEnd',opens:'#slotOpen',closes:'#slotClose'};
+  const local=d=>new Date(d-new Date(d).getTimezoneOffset()*60000).toISOString().slice(0,16);
+  function select(slot){
+    editing=slot?.id||null;
+    $('#dateTitle').value=slot?.title||$('#showName').value||'The Hot Hour';
+    for(const [key,id] of Object.entries(fields))$(id).value=slot?.[key]?local(slot[key]):'';
+    $('#saveDate').textContent=editing?'Update date':'Publish date';
+    $('#videoDialog').scrollTop=0;
+  }
+  function list(slots){
+    const box=$('#dateList');box.replaceChildren();
+    if(!slots.length)box.textContent='Dates coming soon';
+    for(const slot of slots){
+      const name=document.createElement('p'),row=document.createElement('div'),edit=document.createElement('button'),cancel=document.createElement('button');
+      name.style.overflowWrap='anywhere';
+      name.textContent=new Date(slot.start).toLocaleString()+' · '+slot.title;
+      edit.textContent='Edit';edit.onclick=()=>select(slot);
+      cancel.textContent='Unlist';cancel.onclick=()=>showAction(cancel,async()=>{
+        if(!confirm('Remove this date from the public schedule?'))return;
+        list((await api('show',{action:'cancel',id:slot.id})).schedule);select();
+      });
+      row.className='row';row.append(edit,cancel);box.append(name,row);
+    }
+  }
+  $('#showDates').disabled=!served;
+  $('#showDates').onclick=e=>showAction(e.currentTarget,async()=>{
+    videoDialog('manageDates','Show schedule');
+    $('#dateZone').textContent='Enter your local dates and times · '+Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_',' ');
+    select();list((await api('show')).schedule);
+  });
+  $('#resetDate').onclick=()=>select();
+  $('#saveDate').onclick=e=>showAction(e.currentTarget,async()=>{
+    const data={action:'schedule',id:editing,title:$('#dateTitle').value.trim()};
+    for(const [key,id] of Object.entries(fields)){
+      const value=$(id).value;
+      const time=value?new Date(value).getTime():null;
+      if(value&&(!Number.isFinite(time)||local(time)!==value))throw Error('Check your local date and time.');
+      data[key]=time;
+    }
+    list((await api('show',data)).schedule);select();
+    $('#videoMessage').textContent='Schedule updated on the show page.';
+  });
+}
 function wireVideo(){
+  wireDates();
   $('#cameraBtn').onclick=$('#quickCam').onclick=()=>{videoPanel($('#cameraPanel').hidden);fillCameras().catch(()=>{});};
   $('#closeCam').onclick=()=>videoPanel(false);
   $('#previewCam').onclick=()=>cameraTrack()?closeCamera():openCamera();
