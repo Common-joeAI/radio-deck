@@ -370,6 +370,34 @@ article p.sectionCue{font-size:.65em;font-weight:700;letter-spacing:.05em;text-t
 .funnyRow .cueFunny{font-family:var(--mono);color:#ffd193}
 @media(min-width:1251px){#segments{gap:4px;padding-inline:8px}#segments button{font-size:11.5px;padding-inline:6px}}
 @media(max-width:400px){#segments button{min-height:24px;padding-block:2px}}
+#cameraBtn[aria-expanded=true],#programStrip strong,#previewCam.on{color:var(--mint)}
+#cameraPanel{position:relative;padding:14px 42px 14px 14px;display:grid;align-items:center;grid-template-columns:1fr 1fr 1.18fr 1fr;gap:20px;margin-top:12px}
+#closeCam{position:absolute;right:4px;top:5px}
+#previewFrame{min-width:0;position:relative;aspect-ratio:16/9;background:#090b10;border-radius:9px;display:grid;place-items:center;overflow:hidden;font:13px var(--mono);color:var(--muted)}
+#cameraPreview{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain}
+#cameraTag{position:absolute;left:8px;bottom:8px;color:#fff;background:#000b;padding:3px 8px;font-size:11px;border-radius:5px}
+.videoTools,#videoDialog section{display:grid;gap:9px;min-width:0}
+.videoTools .row,#videoDialog .row{justify-content:space-between;flex-wrap:wrap;gap:6px}
+.videoTools h2{font-size:15px}
+.videoTools a,.videoTools p{font-size:12px;line-height:1.4;margin:0}
+.videoTools p,#videoDialog p{color:#c3cad7}
+#sendObs{flex:1;color:var(--mint);border-color:#368e77}
+#programStrip{flex-wrap:wrap;margin-top:10px;padding:6px 10px 6px 15px;border-radius:9px;background:#151e22;font-size:13px}
+#programStrip strong{margin-right:auto}
+#programStrip .on,#videoMessage,#sendObs.on{color:#ffab86}
+#videoDialog{width:min(92vw,540px);max-height:88dvh;overflow:auto;padding:22px;color:var(--white)}
+#videoDialog h2{font-size:20px}#videoDialog p{margin:5px 0;line-height:1.5}#videoDialog label{font-weight:600;font-size:13px}
+#videoDialog input{width:100%;border-radius:6px;padding:10px;background:#0c0e12;border:1px solid #393c46;margin-top:5px;font-weight:400}
+#videoDialog section{margin-top:12px;gap:12px}
+#videoDialog ol{margin:0 0 6px;padding-left:18px;line-height:1.55}
+#videoDialog li+li{margin-top:10px}
+#videoDialog #videoMessage{color:#ffbe96}#videoMessage:empty{display:none}
+#replayList .row{border-top:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}
+#recList video{width:min(100%,640px);background:#000;max-height:46vh;display:block;margin:14px 0;border-radius:10px}
+@media(max-width:1090px){#cameraPanel{grid-template-columns:1fr 1fr}.showActions button{padding-inline:9px}}
+@media(max-width:860px){#cameraBtn svg{display:none}.showActions{gap:6px}.showActions button{font-size:12px;padding-inline:7px;white-space:nowrap}}
+@media(max-width:700px){#cameraPanel{grid-template-columns:1fr;padding:38px 12px 16px}.videoTools .row{gap:4px}.showActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.showActions button{min-width:0;white-space:normal;padding-inline:4px}.showActions svg{display:none}#videoDialog input{font-size:16px}.showActions #cameraBtn{font-size:12px}.titleline{flex-wrap:wrap}.show{min-width:100%}}
+
 </style>
 </head>
 <body>
@@ -389,6 +417,7 @@ article p.sectionCue{font-size:.65em;font-weight:700;letter-spacing:.05em;text-t
   <div class="titleline">
     <div class="show"><input id="showName" maxlength="44" placeholder="Name your show" aria-label="Show name" autocomplete="off" spellcheck="false"><button id="rename" class="icon" title="Rename show" aria-label="Rename show"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1ZM14 6l4 4"/></svg></button></div>
     <div class="showActions">
+      <button class="soft" id="cameraBtn" aria-expanded="false" aria-controls="cameraPanel"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4Z"/></svg>Camera &amp; OBS</button>
       <button class="soft" id="voiceCmd" aria-pressed="false" title="Listen for “Start show”"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></svg>Voice trigger</button>
       <button id="startShow" class="hot"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M14 2 4 14h7l-1 8 10-13h-7z"/></svg>Start show</button>
     </div>
@@ -411,9 +440,70 @@ article p.sectionCue{font-size:.65em;font-weight:700;letter-spacing:.05em;text-t
         <button id="pauseBtn" title="Pause recording (P)" disabled aria-label="Pause recording"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
         <button id="markBtn" title="Add marker (F)" disabled aria-label="Add marker"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 22V3m0 1c5-5 9 4 15 0v10c-5 4-10-5-15 0"/></svg></button>
       </div>
-      <select id="recSource" aria-label="Recording source"><option value="mix">Full mix</option><option value="mic">Mic only</option></select>
+      <select id="recSource" aria-label="Recording source"><option value="mix">Full mix</option><option value="mic">Mic only</option><option value="camera">Camera + mix</option></select>
     </div>
   </div>
+  <div id="programStrip" class="row" hidden>
+    <strong id="programStatus"></strong>
+    <button class="mini" id="quickCam">Camera &amp; OBS</button>
+    <button class="mini" id="cutObs" hidden>Cut OBS feed</button>
+    <button class="mini" id="cutPlayer" hidden>Hide live player</button>
+  </div>
+  <section id="cameraPanel" aria-label="Camera and OBS" class="panel" hidden>
+    <div id="previewFrame"><video id="cameraPreview" autoplay muted playsinline hidden></video>
+      <span id="camPlaceholder">Camera off</span><span id="cameraTag" hidden>Preview</span>
+    </div>
+    <div class="videoTools">
+      <div class="row"><h2>Camera</h2><button class="mini" id="previewCam">Preview camera</button></div>
+      <select id="camDevice" aria-label="Camera"><option value="">Default camera</option></select>
+      <p id="camTip">Choose Camera + mix in the recorder to save video locally. Preview alone stays private.</p>
+    </div>
+    <div class="videoTools" id="toObs">
+      <div class="row"><h2>OBS output</h2><button class="mini" id="obsHelp">Setup</button></div>
+      <select id="obsMode" aria-label="Feed to OBS"><option value="camera">Camera + full mix</option><option value="audio">Full mix only · camera in OBS</option></select>
+      <div class="row"><button class="mini" id="copyObs">Copy private URL</button><button class="mini" id="sendObs">Send to OBS</button></div>
+      <p id="obsTip" role="status">Keep this source off air until you’re ready.</p>
+    </div>
+    <div class="videoTools" id="pageTools">
+      <div class="row"><h2>Show page</h2><a href="/call" rel="noopener" target="_blank">View ↗</a></div>
+      <button id="watchSettings" class="mini">Live player &amp; channels</button>
+      <button id="replaySettings" class="mini">ReactivVibeAI replays</button>
+      <p>Start and stop the actual streams in OBS.</p>
+    </div>
+    <button class="icon" id="closeCam" aria-label="Collapse camera controls">✕</button>
+  </section>
+  <dialog id="videoDialog" aria-labelledby="videoHeading">
+    <div class="row"><h2 id="videoHeading"></h2><button class="icon" id="closeVideo" aria-label="Close">✕</button></div>
+    <section id="guideObs" hidden>
+      <ol>
+        <li>In OBS, add a <b>Browser</b> source at 1280 × 720. Paste <b>Copy private URL</b> into its URL field and enable <b>Control audio via OBS</b>. Keep the link private.</li>
+        <li>Select your camera in one app. If OBS owns it, send <b>Full mix only</b>. To record that scene here, choose OBS Virtual Camera for preview. Avoid feeding it back to OBS.</li>
+        <li>Choose <b>Send to OBS</b> on this computer. Check the OBS meters. Mute duplicate desktop and microphone inputs. Send includes the master mix, pads and any caller you take live.</li>
+        <li>Set up YouTube, Twitch, TikTok, Facebook Live and ReactivVibeAI in your OBS multistream tool using each platform’s authorized destination. Keep all stream keys there. Start the streams in OBS.</li>
+        <li>Use <b>Live player &amp; channels</b> to list your public links. Recordings, OBS output and the public listing have independent controls. Pausing a recording leaves OBS running.</li>
+      </ol>
+      <button id="rotateObs" class="mini">Replace private URL</button>
+    </section>
+    <section id="publishLive" hidden>
+      <p>Start your streams in OBS first. Use public viewing links only. Enable embedding on YouTube and keep this studio tab open.</p>
+      <label>YouTube Live video<input id="ytLink" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off"></label>
+      <p>Other live channels are optional.</p>
+      <label>Twitch<input id="twLink" type="url" placeholder="https://www.twitch.tv/channel"></label>
+      <label>TikTok LIVE<input id="ttLink" type="url" placeholder="https://www.tiktok.com/@handle/live"></label>
+      <label>Facebook Live<input id="fbLink" type="url" placeholder="https://www.facebook.com/page/live"></label>
+      <label>ReactivVibeAI<input id="rvLink" type="url" placeholder="https://reactivvibeai.com/live/common-joe"></label>
+      <button class="hot" id="publishPlayer">Show live player on /call</button>
+    </section>
+    <section id="manageReplays" hidden>
+      <p>Upload the finished recording to ReactivVibeAI. Paste its public episode link here to feature it on the show page. Reusing a link updates its title.</p>
+      <label>Episode title<input id="epTitle" maxlength="100" placeholder="The Hot Hour · Episode 1"></label>
+      <label>Public episode link<input id="epUrl" type="url" placeholder="https://reactivvibeai.com/…"></label>
+      <button id="addReplay" class="hot">Publish replay link</button>
+      <div id="replayList"></div>
+    </section>
+    <p role="status" id="videoMessage"></p>
+  </dialog>
+
   <div id="recNote" role="status" hidden></div>
   <div class="row" id="guestNotice" hidden><span role="status"><b id="guestName" dir="auto"></b> is connected and can hear your unmuted mic, music and pads.</span><button id="endGuest" class="mini">Hang up</button></div>
   <div id="studio" class="view">
@@ -847,7 +937,7 @@ function wireDeck(){
   const cmds={'R':'Start or stop recording','P':'Pause or resume recording','F':'Mark this moment','M':'Mute or unmute mic','C':'Hang up the active caller','T':'Roll or pause prompter','1 – =':'Trigger sound pads','Esc':'Stop pads or leave focus','Space':'Play or pause track'};
   $('#keys').innerHTML=Object.entries(cmds).map(([key,item])=>'<dt>'+key+'</dt><dd>'+item+'</dd>').join('');
   window.addEventListener('beforeunload',e=>{
-    if(S.recState!=='idle'||S.saving||musicStore.writing||line?.id){e.preventDefault();e.returnValue='';}
+    if(S.recState!=='idle'||S.saving||musicStore.writing||line?.id||videoDesk.ws||videoDesk.lease){e.preventDefault();e.returnValue='';}
   });
   new ResizeObserver(sizeScope).observe($('#scope'));
 }
@@ -1201,12 +1291,12 @@ function setupRunner(){
   $('#logout').onclick=async()=>{
     if(S.recState!=='idle'||S.saving)return toast('Finish your recording before signing out.');
     if(S.recordings.some(r=>!r.saved)&&!confirm('Some takes are only in memory. Leave without downloading them?'))return;
-    disconnectLine();stopListening();
+    disconnectLine();stopListening();shutVideo();
     try{await api('logout',{});localStorage.setItem('radiodeck.lock',String(Date.now()));location.replace('/');}
     catch(e){if(e.message.startsWith('Sign in again'))location.replace('/');else toast(e.message);}
   };
   window.addEventListener('storage',e=>{if(e.key==='radiodeck.lock'){
-    disconnectLine();stopListening();
+    disconnectLine();stopListening();shutVideo();
     if(S.recState==='idle'&&!S.saving)location.replace('/');
     else toast('Signed out in another tab. Finish your recording and reload.');
   }});
@@ -1300,7 +1390,7 @@ function wireLines(){
   $('#endGuest').onclick=()=>$('#hangup').click();
   $('#copyLink').disabled=!served;
   $('#copyLink').onclick=async()=>{
-    const link=location.origin+'/call';
+    const link=location.origin+'/call#lines';
     try{await navigator.clipboard.writeText(link);toast('Caller link copied.');}
     catch{prompt('Copy your caller link',link);}
   };
@@ -1939,8 +2029,247 @@ function renderQueue(){
 /* ============================================================
    recorder
 ============================================================ */
+// Three independent actions: local capture, a private OBS feed, and a public listing.
+const videoDesk={camera:null,busy:false,ws:null,peer:null,lease:null,listed:false,pair:'',closed:false};
+const cameraTrack=()=>videoDesk.camera?.getVideoTracks().find(t=>t.readyState==='live');
+function videoStream(){
+  return new MediaStream([...S.mixDest.stream.getAudioTracks(),cameraTrack()]);
+}
+function videoPanel(open){
+  $('#cameraPanel').hidden=!open;
+  $('#cameraBtn').setAttribute('aria-expanded',String(open));
+  drawVideo();
+}
+function drawVideo(){
+  const state=videoDesk,cam=!!cameraTrack(),sending=!!state.ws;
+  const cameraBusy=(S.recSource==='camera'&&S.recState!=='idle')||(sending&&$('#obsMode').value==='camera');
+  const status=[];
+  if(cam)status.push('Camera on');
+  if(sending)status.push(state.peer?.connectionState==='connected'?'Feeding OBS':'OBS armed');
+  if(state.listed)status.push('Live player public');
+  $('#programStrip').hidden=!status.length;
+  $('#programStatus').textContent=status.join('  ·  ');
+  $('#programStatus').classList.toggle('on',sending||state.listed);
+  $('#cutObs').hidden=!sending;
+  $('#cutPlayer').hidden=!state.listed;
+  $('#quickCam').textContent=$('#cameraPanel').hidden?'Camera & OBS':'Collapse';
+  $('#cameraPreview').hidden=$('#cameraTag').hidden=!cam;
+  $('#camPlaceholder').hidden=cam;
+  $('#cameraTag').textContent=sending&&$('#obsMode').value==='camera'?'OBS output':'Preview';
+  $('#previewCam').textContent=cam?'Camera off':state.busy?'Opening…':'Preview camera';
+  $('#previewCam').classList.toggle('on',cam);
+  $('#previewCam').disabled=state.busy||cameraBusy;
+  $('#camDevice').disabled=state.busy||cameraBusy;
+  $('#obsMode').disabled=sending;
+  $('#sendObs').textContent=sending?'Cut OBS feed':'Send to OBS';
+  $('#sendObs').classList.toggle('on',sending);
+  $('#publishPlayer').textContent=state.listed?'Hide live player':'Show live player on /call';
+  $('#rotateObs').disabled=sending;
+  for(const node of document.querySelectorAll('#publishLive input'))node.disabled=state.listed;
+}
+async function fillCameras(){
+  if(!navigator.mediaDevices?.enumerateDevices)return;
+  const menu=$('#camDevice'),id=cameraTrack()?.getSettings().deviceId||menu.value;
+  const devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&d.deviceId);
+  menu.replaceChildren(new Option('Default camera',''));
+  devices.forEach((d,i)=>menu.add(new Option(d.label||'Camera '+(i+1),d.deviceId)));
+  if(devices.some(d=>d.deviceId===id))menu.value=id;
+}
+function closeCamera(){
+  videoDesk.camera?.getTracks().forEach(t=>t.stop());
+  videoDesk.camera=null;
+  $('#cameraPreview').srcObject=null;
+  drawVideo();
+}
+async function openCamera(){
+  if(videoDesk.busy||videoDesk.closed)return;
+  const id=$('#camDevice').value;
+  videoDesk.busy=true;closeCamera();
+  try{
+    const video={width:{ideal:1280,max:1920},height:{ideal:720,max:1080},frameRate:{ideal:30,max:30},aspectRatio:{ideal:16/9}};
+    if(id)video.deviceId={exact:id};
+    const stream=await navigator.mediaDevices.getUserMedia({video,audio:false});
+    if(videoDesk.closed){stream.getTracks().forEach(t=>t.stop());return;}
+    videoDesk.camera=stream;
+    const track=cameraTrack();
+    track.onended=()=>{
+      if(videoDesk.camera!==stream)return;
+      if($('#obsMode').value==='camera')cutFeed();
+      if(S.recSource==='camera')stopRec();
+      closeCamera();toast('Camera disconnected. Check the last take.');
+    };
+    $('#cameraPreview').srcObject=stream;
+    fillCameras().catch(()=>{});
+    $('#camTip').textContent='Select Camera + mix to record locally. Use headphones and allow space for video.';
+  }catch(e){
+    closeCamera();
+    $('#camTip').textContent=e.name==='NotAllowedError'?'Allow camera access in your browser and try again.':'Camera unavailable. If OBS owns it, try OBS Virtual Camera or send only audio.';
+  }finally{videoDesk.busy=false;drawVideo();}
+}
+function privatePair(rotate=false){
+  const key='radiodeck.obs.pair';
+  if(!videoDesk.pair)try{videoDesk.pair=localStorage.getItem(key)||'';}catch{}
+  if(rotate||!/^[a-f0-9]{64}$/.test(videoDesk.pair)){
+    videoDesk.pair=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+    try{localStorage.setItem(key,videoDesk.pair);}catch{}
+  }
+  return videoDesk.pair;
+}
+function closePeer(){
+  const peer=videoDesk.peer;
+  videoDesk.peer=null;
+  peer?.close();
+}
+function cutFeed(note='OBS feed off. Local recording is independent.'){
+  const ws=videoDesk.ws;
+  videoDesk.ws=null;
+  closePeer();ws?.close();
+  $('#obsTip').textContent=note;
+  drawVideo();
+}
+function startFeed(){
+  if(!S.mixDest||!window.RTCPeerConnection)return toast('Use a desktop browser with WebRTC and audio support.');
+  const video=$('#obsMode').value==='camera';
+  if(video&&!cameraTrack())return toast('Preview your camera first, or choose Full mix only.');
+  resumeCtx();
+  const stream=video?videoStream():S.mixDest.stream;
+  const ws=videoDesk.ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/line/program');
+  const send=msg=>{if(ws.readyState===1)ws.send(JSON.stringify(msg));};
+  $('#obsTip').textContent='Connecting…';drawVideo();
+  ws.onopen=()=>send({pair:privatePair()});
+  let chain=Promise.resolve();
+  ws.onmessage=e=>{
+    chain=chain.then(async()=>{
+      if(videoDesk.ws!==ws)return;
+      const msg=JSON.parse(e.data);
+      if(['waiting','left'].includes(msg.type)){
+        closePeer();drawVideo();$('#obsTip').textContent='Ready for your OBS Browser Source. Check its private URL.';return;
+      }
+      if(msg.type==='answer')return videoDesk.peer?.setRemoteDescription(msg);
+      if(msg.type==='ice')return videoDesk.peer?.addIceCandidate(msg.candidate);
+      if(msg.type!=='ready')return;
+      closePeer();
+      const peer=videoDesk.peer=new RTCPeerConnection({iceServers:[]});
+      peer.onicecandidate=e=>{if(e.candidate&&peer===videoDesk.peer)send({type:'ice',candidate:e.candidate});};
+      peer.onconnectionstatechange=()=>{
+        if(peer!==videoDesk.peer)return;
+        if(peer.connectionState==='connected')$('#obsTip').textContent='Connected · Check your OBS meters. Pause affects the local take only.';
+        if(['disconnected','failed'].includes(peer.connectionState))$('#obsTip').textContent='OBS disconnected. Check your source and network.';
+        drawVideo();
+      };
+      stream.getTracks().forEach(track=>peer.addTransceiver(track,{direction:'sendonly',streams:[stream]}));
+      await peer.setLocalDescription(await peer.createOffer());
+      if(videoDesk.peer===peer)send(peer.localDescription);
+    }).catch(()=>{if(videoDesk.ws===ws)cutFeed('Pairing failed. Check OBS and try again.');});
+  };
+  ws.onclose=()=>{if(videoDesk.ws===ws)cutFeed('OBS disconnected. Check your sign-in and that only one studio is sending.');};
+}
+function videoDialog(section,title){
+  for(const node of document.querySelectorAll('#videoDialog section'))node.hidden=node.id!==section;
+  $('#videoMessage').textContent='';
+  $('#videoHeading').textContent=title;$('#videoDialog').showModal();
+}
+async function showAction(button,task){
+  button.disabled=true;$('#videoMessage').textContent='';
+  try{await task();}
+  catch(e){if($('#videoDialog').open)$('#videoMessage').textContent=e.message;else toast(e.message);}
+  finally{button.disabled=false;drawVideo();}
+}
+function listReplays(episodes){
+  $('#replayList').replaceChildren();
+  for(const ep of episodes){
+    const row=document.createElement('div'),a=document.createElement('a'),remove=document.createElement('button');
+    row.className='row';a.href=ep.url;a.textContent=ep.title;a.target='_blank';a.rel='noopener';
+    remove.textContent='Unlist';remove.className='mini';
+    remove.onclick=()=>showAction(remove,async()=>{
+      if(!confirm('Remove this link from the show page? The station recording stays put.'))return;
+      listReplays((await api('show',{action:'remove',url:ep.url})).episodes);
+    });
+    row.append(a,remove);$('#replayList').append(row);
+  }
+}
+const channelFields={youtube:'#ytLink',twitch:'#twLink',tiktok:'#ttLink',facebook:'#fbLink',station:'#rvLink'};
+async function hidePlayer(){
+  await api('show',{action:'stop'});
+  videoDesk.lease=null;videoDesk.listed=false;drawVideo();
+  toast('Live player hidden. Stop your streams separately in OBS.');
+}
+function shutVideo(){
+  videoDesk.closed=true;
+  if(videoDesk.lease)navigator.sendBeacon('/api/show',new Blob([JSON.stringify({action:'stop',lease:videoDesk.lease})],{type:'application/json'}));
+  videoDesk.lease=null;cutFeed();
+  if(S.recSource==='camera'&&S.recState!=='idle')stopRec();
+  closeCamera();
+}
+function wireVideo(){
+  $('#cameraBtn').onclick=$('#quickCam').onclick=()=>{videoPanel($('#cameraPanel').hidden);fillCameras().catch(()=>{});};
+  $('#closeCam').onclick=()=>videoPanel(false);
+  $('#previewCam').onclick=()=>cameraTrack()?closeCamera():openCamera();
+  $('#camDevice').onchange=()=>{if(cameraTrack())openCamera();};
+  $('#closeVideo').onclick=()=>$('#videoDialog').close();
+  $('#obsHelp').onclick=()=>videoDialog('guideObs','Connect OBS');
+  $('#copyObs').onclick=async()=>{
+    const url=location.origin+'/obs#'+privatePair();
+    try{await navigator.clipboard.writeText(url);toast('Private OBS Browser Source URL copied.');}
+    catch{prompt('Paste only into your OBS Browser Source',url);}
+  };
+  $('#rotateObs').onclick=()=>{
+    if(confirm('Replace the private URL for this browser? Update the OBS source before your next show.')){
+      privatePair(true);$('#videoMessage').textContent='URL replaced. Copy the new URL into OBS.';
+    }
+  };
+  $('#sendObs').onclick=()=>videoDesk.ws?cutFeed():startFeed();
+  $('#cutObs').onclick=()=>cutFeed();
+  $('#cutPlayer').onclick=e=>showAction(e.currentTarget,hidePlayer);
+  $('#watchSettings').onclick=()=>videoDialog('publishLive','Live player & channels');
+  $('#replaySettings').onclick=()=>videoDialog('manageReplays','ReactivVibeAI replays');
+  $('#publishPlayer').onclick=e=>showAction(e.currentTarget,async()=>{
+    if(videoDesk.listed){await hidePlayer();$('#videoDialog').close();return;}
+    const data={action:'start'};
+    for(const [key,id] of Object.entries(channelFields))data[key]=$(id).value.trim();
+    if(!data.youtube)throw Error('Enter the public YouTube video link first.');
+    if(!confirm('List this live player and the supplied channels publicly on the show page?'))return;
+    const {lease}=await api('show',data);
+    videoDesk.lease=lease;videoDesk.listed=true;
+    $('#videoDialog').close();toast('The player is listed. Keep this studio tab open.');
+  });
+  $('#addReplay').onclick=e=>showAction(e.currentTarget,async()=>{
+    const title=$('#epTitle').value.trim(),url=$('#epUrl').value.trim();
+    if(!title||!url)throw Error('Include the title and public station link.');
+    const response=await api('show',{action:'add',title,url});
+    listReplays(response.episodes);
+    $('#epTitle').value=$('#epUrl').value='';
+    $('#videoMessage').textContent='Replay link published on the show page.';
+  });
+  if(served){
+    async function syncPage(){
+      if(videoDesk.closed)return;
+      const lease=videoDesk.lease;
+      try{
+        if(lease)await api('show',{action:'renew',lease});
+        else{
+          const {live,episodes}=await api('show');
+          if(videoDesk.lease)return;
+          videoDesk.listed=!!live;listReplays(episodes);drawVideo();
+        }
+      }catch{
+        if(lease&&lease===videoDesk.lease){
+          toast('Could not renew the live player. Check the show page.');
+          try{if(!(await api('show')).live){videoDesk.lease=null;videoDesk.listed=false;drawVideo();}}catch{}
+        }
+      }
+    }
+    syncPage();setInterval(syncPage,30000);
+  }else{
+    $('#pageTools').hidden=$('#toObs').hidden=true;
+  }
+  window.addEventListener('pagehide',shutVideo);
+  drawVideo();
+}
+
+
 function pickMime(){
-  const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+  const list = S.recSource==='camera'?['video/webm;codecs=vp8,opus','video/webm','video/mp4']:['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
   for(const m of list){
     if(window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
   }
@@ -1988,14 +2317,20 @@ function startRec(){
   resumeCtx();
   if(S.recSource==='mic'&&(!S.micReady||S.muted))return toast('Enable and unmute the mic before recording a mic-only take.');
   if(!window.MediaRecorder)return toast('Recording is unavailable in this browser.');
-  document.querySelectorAll('#recList audio').forEach(a=>a.pause());
+  if(S.recSource==='camera'&&!cameraTrack()){
+    videoPanel(true);return toast('Select Preview camera before starting a video take.');
+  }
+  document.querySelectorAll('#recList audio,#recList video').forEach(a=>a.pause());
   const source=S.recSource;
-  const stream=source==='mic'?S.micDest.stream:S.mixDest.stream;
+  const stream=source==='camera'?videoStream():source==='mic'?S.micDest.stream:S.mixDest.stream;
   const chunks=[],markers=[],name=slugify($('#showName').value)+'-'+source+'-'+stampNow();
   const mime=pickMime();
   let rec;
   try{
-    rec=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:128000}:undefined);
+    const options={audioBitsPerSecond:128000};
+    if(mime)options.mimeType=mime;
+    if(source==='camera')options.videoBitsPerSecond=2500000;
+    rec=new MediaRecorder(stream,options);
     rec.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};
     rec.onerror=()=>toast('Recorder stopped unexpectedly. Check the last take.');
     rec.onstop=()=>{
@@ -2003,7 +2338,7 @@ function startRec(){
       const dur=recElapsedNow();
       S.recorder=null;S.recState='idle';S.recElapsed=dur;
       updateRecTimer();updateRecUI();
-      finishRec(rec.mimeType||mime||'audio/webm',chunks,{name,markers,dur,source});
+      finishRec(rec.mimeType||mime||(source==='camera'?'video/webm':'audio/webm'),chunks,{name,markers,dur,source});
     };
     rec.start(1000);
   }catch{return toast('Could not start the recorder.');}
@@ -2032,7 +2367,7 @@ async function finishRec(type,chunks,meta){
   if(!blob.size)return toast('No audio captured. Check your input.');
   const mime=type.split(';')[0];
   const id=Date.now()+'-'+crypto.randomUUID();
-  const name=meta.name+(mime.includes('mp4')?'.m4a':mime.includes('ogg')?'.ogg':'.webm');
+  const name=meta.name+(mime==='video/mp4'?'.mp4':mime.includes('mp4')?'.m4a':mime.includes('ogg')?'.ogg':'.webm');
   const entry={...meta,id,name,mime,blob,size:blob.size};
   const row={...entry,url:URL.createObjectURL(blob),saving:true};
   S.recordings.unshift(row);S.saving=(S.saving||0)+1;
@@ -2046,6 +2381,7 @@ function mark(){
   S.markers.push(t);toast('Marker '+S.markers.length+' · '+fmtRec(t));
 }
 function updateRecUI(){
+  drawVideo();
   const active=S.recState!=='idle',paused=S.recState==='paused';
   $('#recBtn').classList.toggle('recording',active);
   $('#recBtnLabel').textContent=active?'Stop':'Record';
@@ -2064,7 +2400,7 @@ function renderRecList(){
     const size=r.size>=1048576?(r.size/1048576).toFixed(1)+' MB':Math.ceil(r.size/1024)+' KB';
     const stamps=r.markers.map((m,i)=>'Marker '+(i+1)+', '+fmtRec(m)+'.'+String(m%1000).padStart(3,'0')).join('\n');
     return '<div class="rec-item"><div class="rec-item-top"><div class="rec-name">'+esc(r.name)+'</div><div class="rec-meta">'+fmtRec(r.dur)+' · '+size+' · '+(r.saved?'Saved locally':r.saving?'Saving…':'Download before leaving')+'</div></div>'+
-      '<audio controls preload="none" src="'+r.url+'"></audio><div class="rec-actions">'+
+      (r.source==='camera'?'<video controls playsinline preload="metadata" src="'+r.url+'"></video>':'<audio controls preload="none" src="'+r.url+'"></audio>')+'<div class="rec-actions">'+
       '<a class="btn" href="'+r.url+'" download="'+esc(r.name)+'">Download</a>'+
       (stamps?'<a class="btn" href="data:text/plain;charset=utf-8,'+encodeURIComponent(stamps)+'" download="'+esc(r.name)+'.txt">'+r.markers.length+' markers</a>':'')+
       '<button data-del="'+esc(r.id)+'" '+(r.saving?'disabled':'')+'>Delete</button></div></div>';
@@ -2245,6 +2581,8 @@ function wire(){
   $('#pauseBtn').addEventListener('click', togglePauseRec);
   $('#recSource').addEventListener('change', e => {
     S.recSource = e.target.value;
+    $('#recFormat').textContent=(pickMime()||'Default').split(';')[0].toUpperCase();
+    if(S.recSource==='camera'&&!cameraTrack()){videoPanel(true);fillCameras().catch(()=>{});}
     $('#scopeTitle').textContent=S.recSource==='mic'?'Mic signal':'Master signal';
   });
   $('#recList').addEventListener('click',deleteTake);
@@ -2266,7 +2604,7 @@ function wire(){
   window.addEventListener('keydown', e => {
     const tag = (e.target && e.target.tagName || '').toLowerCase();
     if(tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
-    if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||$('dialog[open]')||tag==='audio')return;
+    if(e.metaKey||e.ctrlKey||e.altKey||e.repeat||$('dialog[open]')||tag==='audio'||tag==='video')return;
     if(e.key==='Escape'){
       if(document.body.classList.contains('focus'))$('#focus').click();else stopPads();
       return;
@@ -2348,7 +2686,7 @@ async function init(){
   initAudio();
   initPads();
   wire();
-  wireDeck();setupRunner();wireLines();restoreTakes();
+  wireDeck();setupRunner();wireLines();wireVideo();restoreTakes();
   sizeScope();
   applyComp();
   renderQueue();

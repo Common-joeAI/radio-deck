@@ -87,6 +87,7 @@ function attachLines(server,{site,session,limit}){
     if(peer.readyState===WebSocket.OPEN&&peer.bufferedAmount<FRAME*6)peer.send(data,{binary:true});
   }
   server.on('upgrade',(req,socket,head)=>{
+    if(req.url==='/line/obs'||req.url==='/line/program')return;
     const reject=code=>socket.end('HTTP/1.1 '+code+'\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
     const studio=req.url==='/line/host';
     if(req.headers.host!==site.host||req.headers.origin!==site.origin||(!studio&&req.url!=='/line/guest'))return reject('403 Forbidden');

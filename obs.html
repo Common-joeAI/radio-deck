@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<title>The Hot Hour · OBS output</title>
+<style>
+html,body{background:transparent;margin:0;overflow:hidden}
+video{display:block;object-fit:contain;width:100vw;height:100vh;background:transparent}
+video[hidden]{display:none}
+</style>
+</head>
+<body>
+<video hidden autoplay playsinline></video>
+<script>
+'use strict';
+const pair=location.hash.slice(1);
+const output=document.querySelector('video');
+let active=true,connection,retry;
+function connect(){
+  if(!active||!/^[a-f0-9]{64}$/.test(pair))return;
+  const ws=connection=new WebSocket(location.origin.replace(/^http/,'ws')+'/line/obs');
+  let peer=null,chain=Promise.resolve(),timeout=setTimeout(()=>ws.close(),20000);
+  const send=msg=>{if(ws.readyState===1)ws.send(JSON.stringify(msg));};
+  ws.onopen=()=>send({pair});
+  ws.onmessage=e=>{
+    chain=chain.then(async()=>{
+      if(ws.readyState!==1)return;
+      const msg=JSON.parse(e.data);
+      if(msg.type==='ice')return peer.addIceCandidate(msg.candidate);
+      if(msg.type!=='offer'||peer)return;
+      peer=new RTCPeerConnection({iceServers:[]});
+      peer.onicecandidate=({candidate})=>{if(candidate)send({type:'ice',candidate});};
+      peer.onconnectionstatechange=()=>{
+        if(peer.connectionState==='connected')clearTimeout(timeout);
+        if(['disconnected','failed'].includes(peer.connectionState))ws.close();
+      };
+      peer.ontrack=e=>{
+        output.srcObject=e.streams[0];
+        output.hidden=!output.srcObject.getVideoTracks().length;
+        output.play().catch(()=>{document.title='Allow audio playback in this source';});
+      };
+      await peer.setRemoteDescription(msg);
+      await peer.setLocalDescription(await peer.createAnswer());
+      send(peer.localDescription);
+    }).catch(()=>ws.close());
+  };
+  ws.onclose=()=>{
+    clearTimeout(timeout);peer?.close();output.srcObject=null;output.hidden=true;
+    if(active)retry=setTimeout(connect,4000);
+  };
+}
+window.addEventListener('pagehide',()=>{active=false;clearTimeout(retry);connection?.close();output.srcObject=null;});
+connect();
+</script>
+</body>
+</html>

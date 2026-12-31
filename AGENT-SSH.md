@@ -17,6 +17,13 @@ Preserve the existing TLS, ACME location and HTTP redirect. Back up the radio su
 
 ## Public listener page
 
-Use the same Node service for /call and /line/. The /line/ proxy needs HTTP/1.1, Upgrade, Connection and the same Host and X-Real-IP overrides as the rest of the app. The original root location stays authenticated. The service reads the public wordmark and station logo from common-joe.png and reactivvibeai.png in the private configuration directory. Only those exact PNG files are served publicly. Keep the original artwork outside version control.
+Use the same Node service for /call and /line/. The /line/ proxy needs HTTP/1.1, Upgrade, Connection and the same Host and X-Real-IP overrides as the rest of the app. The original root location stays authenticated. The service reads the public wordmark and station logo from common-joe.png and reactivvibeai.png in the private configuration directory. An optional common-joe.webp in the same directory provides a smaller version to compatible browsers. Refresh it when the PNG changes. The public poster, styles and fonts are served from the tracked public directory using an explicit allowlist. Keep the original artwork outside version control.
 
 Check /call while signed out and confirm /api/lines is closed after a restart. In a signed-in studio tab open the lines, join from a separate browser profile, verify audio in both directions and hang up. Close the lines after testing.
+
+
+## Video and replay checks
+
+The existing /line/ proxy handles /line/program and /line/obs. Keep /obs and /api/show on the same origin. Only the authenticated studio can open the sending end of the OBS connection or publish a listing. Never log Browser Source pairing links. Camera permissions are limited to the studio. Preserve ~/.radio-deck/replays.json alongside the private configuration. It is created on the first replay edit.
+
+Before restarting, check that /api/lines is closed, /api/show has no live listing and the host is between shows. Confirm that the signed-out root still requests a login, /api/status returns 401 and /call loads the show artwork. Use npm run test:video locally for simulated media, channel links and replay tests. Do not publish test streams to real channels.

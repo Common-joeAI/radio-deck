@@ -6,6 +6,8 @@ const {randomBytes}=require('node:crypto');
 const {readOwner,dir}=require('./account');
 const {brief,desks}=require('./news');
 const {attachLines}=require('./lines');
+const {attachObs}=require('./obs');
+const {showPage}=require('./show');
 
 const port=Number(process.env.PORT || 4782);
 const site=new URL(process.env.DECK_ORIGIN || 'http://127.0.0.1:'+port);
@@ -33,6 +35,7 @@ async function body(req) {
 
 function createServer(){
   const verify=readOwner();
+  const show=showPage();
   const sessions=new Map(),limits=new Map();
   let checking=false, writing=false;
   function limit(id,max,period){
@@ -46,7 +49,10 @@ function createServer(){
     return (req.headers.cookie||'').split(/;\s*/).find(c=>c.startsWith(sessionName+'='))?.slice(sessionName.length+1);
   }
   function signOut(id){
-    lines.revoke(sessions.get(id));
+    const owner=sessions.get(id);
+    lines.revoke(owner);
+    obs.revoke(owner);
+    show.revoke(owner);
     sessions.delete(id);
   }
   function expireSessions(){
@@ -70,11 +76,24 @@ function createServer(){
       const url=req.url.split('?')[0];
       const nonce=token();
       res.setHeader('Content-Security-Policy',"default-src 'self'; connect-src 'self' blob: "+(secure?"wss:":"ws:")+"//"+site.host+"; media-src 'self' blob:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-"+nonce+"'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+      const guest=url==='/call'||url==='/call/';
+      if(guest)res.setHeader('Content-Security-Policy',res.getHeader('Content-Security-Policy')+'; frame-src https://www.youtube-nocookie.com');
+      else if(!url.startsWith('/show/'))res.setHeader('X-Robots-Tag','noindex, nofollow');
       const sid=sessionId(req);
       expireSessions();
       const auth=sessions.has(sid);
       if(req.method==='GET'){
         if(url==='/common-joe.png'||url==='/reactivvibeai.png'){
+          if(url==='/common-joe.png'){
+            res.setHeader('Vary','Accept');
+            if(req.headers.accept?.includes('image/webp')){
+              const small=await readFile(path.join(dir,'common-joe.webp')).catch(()=>null);
+              if(small){
+                res.writeHead(200,{'Content-Type':'image/webp','Cache-Control':'public, max-age=86400'});
+                return res.end(small);
+              }
+            }
+          }
           const image=await readFile(path.join(dir,url.slice(1))).catch(()=>null);
           if(!image)return send(404,{error:'No artwork'});
           res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public, max-age=86400'});
@@ -84,10 +103,23 @@ function createServer(){
         if(url==='/call-audio.js'||url==='/line-worklet.js'){
           return send(200,await readFile(path.join(__dirname,url.slice(1))),'text/javascript');
         }
-        const guest=url==='/call'||url==='/call/';
+        if(url==='/robots.txt')return send(200,'User-agent: *\nAllow: /call\nDisallow: /api/\nDisallow: /line/\nDisallow: /obs\nSitemap: '+site.origin+'/sitemap.xml\n','text/plain');
+        if(url==='/sitemap.xml')return send(200,'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+site.origin+'/call</loc></url></urlset>','application/xml');
+        if(['/show/anton.woff2','/show/permanent-marker.woff2','/show/mic.webp','/show/hot.css'].includes(url)){
+          const asset=await readFile(path.join(__dirname,'public',url.slice(6)));
+          res.writeHead(200,{'Content-Type':url.endsWith('.woff2')?'font/woff2':url.endsWith('.css')?'text/css':'image/webp','Cache-Control':'public, max-age=0, must-revalidate'});
+          return res.end(asset);
+        }
+        if(url==='/api/show')return send(200,show.state());
+        if(url==='/obs'){
+          res.setHeader('Permissions-Policy','camera=(), microphone=(), display-capture=()');
+          const html=await readFile(path.join(__dirname,'obs.html'),'utf8');
+          return send(200,html.replace('<script>','<script nonce="'+nonce+'">'),'text/html');
+        }
         if(guest||url==='/'||url==='/index.html'){
           const html=await readFile(path.join(__dirname,guest?'call.html':auth?'index.html':'login.html'),'utf8');
-          return send(200,html.replaceAll('<script>','<script nonce="'+nonce+'">'),'text/html');
+          if(auth&&!guest)res.setHeader('Permissions-Policy','camera=(self), microphone=(self), display-capture=()');
+          return send(200,html.replace(/<script(?=>| type="application\/ld\+json")/g,'<script nonce="'+nonce+'"'),'text/html');
         }
       }
       if(req.method==='POST' && req.headers.origin!==site.origin)throw fail(403,'Return to the studio to try again.');
@@ -117,6 +149,10 @@ function createServer(){
       if(req.method!=='POST')throw fail(404,'Not found');
       if(url==='/api/logout'){signOut(sid);cookie('',0);return send(200,{ok:true});}
       const data=await body(req);
+      if(url==='/api/show'){
+        limit('show',60,60000);
+        return send(200,show.update(active,data));
+      }
       if(url==='/api/writer-key'){
         if(key)throw fail(409,'The server is already configured.');
         if(typeof data.key!=='string'||(data.key&&!/^sk-[a-zA-Z0-9_-]{16,512}$/.test(data.key)))throw fail(400,'Check your OpenAI API key.');
@@ -134,10 +170,12 @@ function createServer(){
       throw fail(404,'Not found');
     }catch(e){send(e.status||500,{error:e.status?e.message:'Studio service unavailable.'});}
   });
-  const lines=attachLines(server,{site,limit,session(req){
+  const access={site,limit,session(req){
     expireSessions();
     return sessions.get(sessionId(req));
-  }});
+  }};
+  const lines=attachLines(server,access);
+  const obs=attachObs(server,access);
   server.once('close',()=>clearInterval(sweep));
   return server;
 }

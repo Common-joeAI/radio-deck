@@ -3,118 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#09090c">
-<title>Call Common Joe · The Hot Hour</title>
-<meta name="description" content="Bring your take to The Hot Hour with Common Joe on ReactivVibeAI Radio. Call in from your browser when Joe opens the lines.">
-<meta property="og:title" content="Call The Hot Hour with Common Joe">
-<meta property="og:description" content="Join the listener line on ReactivVibeAI Radio.">
-<meta property="og:image" content="https://radio.common-joe.com/common-joe.png">
-<meta property="og:image:alt" content="COMMON–JOE. Common by name. Uncommon light.">
+<meta name="theme-color" content="#0d0c0b">
+<title>The Hot Hour with Common Joe | ReactivVibeAI Radio</title>
+<meta name="description" content="Common Joe talks AI, tech, politics and the internet’s funniest true stories on The Hot Hour. Watch live, call in from your browser and catch replays on ReactivVibeAI.">
+<link rel="canonical" href="https://radio.common-joe.com/call">
+<meta property="og:url" content="https://radio.common-joe.com/call">
+<meta property="og:title" content="The Hot Hour with Common Joe">
+<meta property="og:type" content="website">
+<meta property="og:description" content="AI, tech, politics and the weird side of the internet. Bring your best argument to the listener line.">
+<meta property="og:image" content="https://radio.common-joe.com/show/mic.webp">
+<meta property="og:image:alt" content="A fist raises a flaming radio microphone.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/reactivvibeai.png" type="image/png">
-<style>
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-:root{color-scheme:dark;--hot:#ec4546;--mint:#65e7bd;--cream:#fff4df;--muted:#b5b3b4;font:16px/1.5 "Segoe UI",system-ui,sans-serif;background:#09090c;color:#f8f7f5}
-body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 14% 50%,#5a131750,transparent 57%);display:grid;grid-template-rows:auto 1fr auto}
-body>*{width:min(1070px,90%);margin:auto}
-header,footer,.row,.brand,button,.state{display:flex;align-items:center;gap:10px}
-header,footer{justify-content:space-between;padding:23px 0;flex-wrap:wrap}
-header{border-bottom:1px solid #ffffff24}
-.brand{font-weight:700;letter-spacing:-.5px;font-size:18px}
-svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;width:20px;height:20px;flex:none}
-.brand svg{color:var(--hot);width:30px;height:30px;stroke-width:2.6}
-.tag,footer,.state,.kicker{font:600 12px/1.35 Consolas,monospace;text-transform:uppercase;letter-spacing:1.6px}
-.tag,footer{color:var(--muted)}
-footer{border-top:1px solid #ffffff24;font-size:11px}
-main{display:grid;grid-template-columns:1fr minmax(385px,44%);gap:7%;align-items:center;padding:30px 0}
-.cover{color:var(--cream);min-width:0}
-.kicker{color:var(--hot);display:flex;gap:14px;align-items:center;margin-bottom:18px}
-.kicker:before{content:"";width:34px;height:2px;background:currentColor}
-h1,h2,p{margin:0}
-h1{font:1000 clamp(78px,10vw,128px)/.88 "Arial Black","Segoe UI",system-ui,sans-serif;letter-spacing:-.057em;transform:skew(-6deg);text-transform:uppercase}
-h1 span{display:block;color:var(--hot)}
-.byline{font-size:clamp(23px,2.6vw,32px);margin:18px 0 26px;letter-spacing:-1px}
-.byline b{font-weight:780}
-.wave{display:flex;align-items:center;justify-content:space-between;gap:2px;width:92%;height:66px}
-.wave i{background:var(--hot);flex:1;max-width:5px;border-radius:4px}
-.card{border:1px solid #ffffff20;background:linear-gradient(140deg,#1e1e24,#121215);border-radius:22px;padding:clamp(24px,3vw,38px);box-shadow:0 22px 80px #0004;min-width:0}
-.state{display:inline-flex;gap:8px;font-size:11px;background:#ffffff0c;color:#d4d4d7;padding:6px 11px;border-radius:60px}
-.state:before{content:"";background:currentColor;width:7px;height:7px;border-radius:50%;box-shadow:0 0 9px currentColor}
-.state.open{color:var(--mint);background:#0a4037}.state.live{color:#ffa096;background:#561c22}
-h2{font-size:clamp(27px,3vw,36px);margin:14px 0 6px;line-height:1.15;letter-spacing:-1px}
-p,.consent{color:var(--muted);font-size:15px}
-form{margin-top:20px;display:grid;gap:15px}
-label{font-size:14px;font-weight:620}
-input,textarea,button{font:inherit;color:inherit}
-input:not([type=checkbox]),textarea{display:block;width:100%;background:#101115;border:1px solid #44464f;border-radius:10px;margin-top:6px;padding:11px 13px;resize:vertical;font-size:16px;font-weight:400}
-textarea{min-height:78px}
-:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
-.consent{display:flex;gap:10px;line-height:1.45;font-size:13px;font-weight:400;cursor:pointer}
-input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:var(--hot);margin:1px 0}
-button{min-height:48px;border:1px solid #ffffff2c;border-radius:10px;background:#33353c;justify-content:center;font-weight:680;width:100%;cursor:pointer;padding:10px}
-button:hover{filter:brightness(1.1)}button:disabled{opacity:.6;cursor:default}
-.primary{background:#c72732;color:white;border-color:transparent}
-#retry,.controls{margin-top:22px}
-#leave{color:#ff9685}
-.level{background:#111316;height:7px;overflow:hidden;border-radius:4px;flex:1}
-#meter{width:100%;height:100%;background:var(--mint);transform-origin:left;transform:scaleX(0)}
-#sound{color:var(--muted);font-size:13px;margin:26px 0 12px}
-#result{margin-top:14px;color:var(--cream);font-size:14px}
-#result:empty{display:none}
-@media(max-width:800px){
- body>*{width:min(91%,490px)}main{display:block;padding:28px 0}header,footer{padding:16px 0}.tag{font-size:10px}
- .cover{position:relative}.kicker{display:none}h1{font-size:clamp(46px,11.6vw,66px);line-height:.94;letter-spacing:-.05em}
- h1 span{display:inline}.byline{font-size:21px;margin:6px 0 23px;letter-spacing:-.6px}.wave{height:27px;position:absolute;bottom:2px;right:0;width:30%;gap:1px}
- .wave i:nth-child(2n){display:none}.card{padding:22px}.brand{font-size:16px}footer{font-size:10px;letter-spacing:1px}
-}
-@media(max-width:380px){.tag{display:none}.wave{width:25%}.card{padding:18px}.controls{flex-wrap:wrap}}
-a{color:inherit;text-decoration:none}a:hover{color:#f0d080}
-.joe{display:grid;justify-items:center;gap:5px}
-.wordmark{display:block;width:252px;height:30px;color:var(--cream);font:26px/1.1 Georgia,serif;letter-spacing:4px;text-align:center}
-.wordmark span,.byline b,.kicker{color:#efc978}
-.wordmark.art{background:url(/common-joe.png) center 44.9%/127% auto no-repeat;mix-blend-mode:screen;filter:contrast(1.4) brightness(1.06);color:transparent;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
-.wordmark.art span{color:transparent}
-.motto{font-size:10px;line-height:1.2;letter-spacing:1.5px;text-transform:uppercase;color:#bfbab1}
-.brand img{mix-blend-mode:screen;border-radius:50%}.brand{line-height:1}.brand small{display:block;letter-spacing:5px;text-transform:uppercase;margin-top:6px;font-size:10px}
-.red{color:#ff6262}.wave i{box-shadow:0 0 18px #ff112644}
-footer .row{flex-wrap:wrap;gap:16px}.byline b{font-family:Georgia,serif;font-weight:500}
-@media(max-width:580px){
- .wordmark{width:160px;height:20px;font-size:17px;letter-spacing:2px}
- .motto{font-size:7px;letter-spacing:.8px}
- .brand{font-size:14px;gap:5px}.brand img{width:36px;height:36px}
- .brand small{font-size:8px;letter-spacing:3px;margin-top:4px}
- footer .row{font-size:10px;letter-spacing:.4px;gap:7px}header{gap:4px}
-}
-@media(max-width:360px){.wordmark{width:132px;font-size:14px;height:17px}.motto{font-size:6px;letter-spacing:.5px}.brand{font-size:13px}.brand img{width:30px;height:30px}}
-</style>
+<link rel="preload" href="/show/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/show/hot.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"RadioSeries","name":"The Hot Hour with Common Joe","url":"https://radio.common-joe.com/call","inLanguage":"en","image":"https://radio.common-joe.com/show/mic.webp","actor":{"@type":"Person","name":"Common Joe","url":"https://common-joe.com/","sameAs":"https://reactivvibeai.com/live/common-joe"},"publisher":{"@type":"Organization","name":"ReactivVibeAI Radio","url":"https://reactivvibeai.com/radio"},"about":["Artificial intelligence","Technology","Politics","Humor"]}
+</script>
 </head>
-<body>
+<body id="show">
 <header>
   <a class="joe" href="https://common-joe.com/" target="_blank" rel="noopener" aria-label="Common Joe homepage">
     <span class="wordmark">COMMON<span>–</span>JOE</span>
     <span class="motto">Common by name. Uncommon light.</span>
   </a>
-  <a class="brand" href="https://reactivvibeai.com/" target="_blank" rel="noopener">
+  <nav aria-label="Show navigation"><a href="#show">The show</a><a href="#segments">Segments</a><a href="#lines">Call in</a></nav>
+  <a class="brand" href="https://reactivvibeai.com/radio" target="_blank" rel="noopener">
     <img alt="" width="54" height="54" src="/reactivvibeai.png">
     <span>Reactiv<span class="red">Vibe</span>AI<small>Radio</small></span>
   </a>
 </header>
 <main>
-  <section class="cover" aria-label="The Hot Hour with Common Joe">
-    <div class="kicker">Listener line</div>
-    <h1>The Hot <span>Hour</span></h1>
-    <div class="byline">with <b>Common Joe</b></div>
-    <div class="wave" aria-hidden="true"></div>
+<section class="poster">
+  <img id="micArt" src="/show/mic.webp" fetchpriority="high" width="1254" height="1254" alt="">
+  <div class="intro">
+    <div class="label" id="kicker"><svg aria-hidden="true" viewBox="0 0 32 22"><path d="M2 9v4m4-7v10m4-14v18m4-14v10m4-12v14m4-17v20m4-14v8m4-6v4"/></svg><span>ReactivVibeAI Radio</span></div>
+    <h1>The <em>Hot</em><br>Hour <small>with<br>Common Joe</small></h1>
+    <p>AI, tech, politics and the weird side of the internet.<br>I read the comments so you don’t have to.</p>
+    <div class="actions">
+      <a id="listen" class="btn primary" href="https://reactivvibeai.com/radio" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4v16l14-8Z"/></svg><span>Listen to station</span> ↗</a>
+      <button class="btn primary" id="watch" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4v16l14-8Z"/></svg>Watch live</button>
+      <a href="#lines" class="btn" id="callButton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3H3c0 10 8 18 18 18v-5l-5-2-2 2c-3-1-5-3-6-6l2-2-2-5Z"/></svg>Call the show</a>
+    </div>
+    <div class="status"><span id="lineStatus">Checking lines</span><a id="latest" href="https://reactivvibeai.com/live/common-joe" target="_blank" rel="noopener">Joe on ReactivVibeAI ↗</a></div>
+  </div>
+</section>
+<section id="live" hidden aria-label="Live broadcast">
+  <div class="row"><h2>Watch the show</h2><button id="hidePlayer" hidden>Close player</button></div>
+  <div id="player" hidden></div>
+  <div id="channels" class="row"></div>
+  <p id="feedback" hidden>Hang up before playing the stream to avoid echo.</p>
+</section>
+<div class="band" aria-hidden="true"><div><span>AI &amp; Tech</span><i>✦</i><span>Politics</span><i>✦</i><span>Hot Takes</span><i>✦</i><span>Odd News</span><i>✦</i><span>Call-ins</span><i>✦</i><span>Creator Culture</span></div></div>
+<div class="columns">
+  <section id="segments">
+    <div class="label"><svg aria-hidden="true" viewBox="0 0 32 22"><path d="M2 9v4m4-7v10m4-14v18m4-14v10m4-12v14m4-17v20m4-14v8m4-6v4"/></svg>The rundown</div>
+    <h2>Inside the hour</h2>
+    <details name="segment" open><summary>In the news</summary>
+      <p>What shipped in AI, what broke in tech, and what Washington wants to do about it. First the facts, then we fight in the comments.</p></details>
+    <details name="segment"><summary>Hot takes</summary>
+      <p>If I have to watch a twelve-minute tutorial to use your “one-click” AI tool, I’m counting every click. Creators, tell me which tools actually save you time.</p></details>
+    <details name="segment"><summary>Funny stories</summary>
+      <p>A dentist in Mexico accepts Pokémon cards. A dentist finally takes my card, and it’s still not the one my insurance company sent me. <a href="https://www.levelup.com/en/news/short-on-cash-for-the-dentist-this-mexican-dentist-accepts-pokemon-tcg-cards-as-payment-for-dental-procedures/" target="_blank" rel="noopener">Read the story ↗</a></p></details>
+    <details name="segment"><summary>Joe’s personal take</summary>
+      <p>I build with this stuff. I’ll tell you what worked, what blew up in my face and where I changed my mind. Think I missed something? <a href="#lines">Call me on it.</a></p></details>
   </section>
-  <section class="card">
-    <div role="status"><span class="state" id="badge">Checking lines</span>
+  <section class="card" id="lines">
+    <div class="label">Listener line</div><div role="status"><span class="state" id="badge">Checking lines</span>
       <h2 id="title">Call the show</h2>
       <p id="note">Checking whether Joe is taking calls…</p>
     </div>
     <form id="request" hidden>
       <label>On-air name<input required maxlength="32" id="name" placeholder="First name or nickname" autocomplete="off"></label>
       <label>What’s on your mind?<textarea required id="topic" rows="2" maxlength="160" placeholder="Give Joe your take in a sentence."></textarea></label>
-      <label class="consent"><input type="checkbox" required id="consent">I agree that if Joe takes my call, my voice and on-air name may be recorded and broadcast. My mic will connect to Joe as soon as he picks up.</label>
+      <label class="consent"><input type="checkbox" required id="consent">I agree that if Joe takes my call, my voice and on-air name may be recorded and broadcast live on multiple platforms. My mic will connect to Joe as soon as he picks up.</label>
       <button class="primary" id="join"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3H3c0 10 8 18 18 18v-5l-5-2-2 2c-3-1-5-3-6-6l2-2-2-5Z"/></svg>Join the line</button>
     </form>
     <button hidden id="retry">Check again</button>
@@ -122,8 +84,10 @@ footer .row{flex-wrap:wrap;gap:16px}.byline b{font-family:Georgia,serif;font-wei
     <div class="row controls" hidden><button id="mute" aria-pressed="false">Mute mic</button><button id="leave">Leave line</button></div>
     <p id="result" role="alert"></p>
   </section>
+</div>
+<section id="replays" hidden><div class="label">On ReactivVibeAI</div><h2>Catch up</h2><div id="episodes"></div></section>
 </main>
-<footer><span class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4a9 9 0 1 1 18 0v4M3 14h5v7H5a2 2 0 0 1-2-2ZM21 14h-5v7h3a2 2 0 0 0 2-2Z"/></svg>Use headphones to prevent echo</span><div class="row"><a href="https://common-joe.com/" target="_blank" rel="noopener">Common-Joe.com ↗</a><a href="https://reactivvibeai.com/radio" target="_blank" rel="noopener">ReactivVibeAI Radio ↗</a></div></footer>
+<footer><div>THE HOT HOUR <span>with Common Joe</span></div><div class="row"><a target="_blank" rel="noopener" href="https://reactivvibeai.com/live/common-joe">ReactivVibeAI ↗</a><button id="share">Share show ↗</button></div></footer>
 <script src="/call-audio.js"></script>
 <script>
 'use strict';
@@ -131,13 +95,72 @@ const $=s=>document.querySelector(s);
 const mark=new Image();
 mark.onload=()=>$('.wordmark').classList.add('art');
 mark.src='/common-joe.png';
-for(let i=0;i<78;i++){
-  const bar=document.createElement('i');
-  bar.style.height=(7+Math.pow(Math.sin(i*.187),2)*48+Math.sin(i*8.17)**2*40)+'%';
-  $('.wave').append(bar);
+let latestShow='',broadcast=null,refreshing=false;
+function link(text,url){
+  const a=document.createElement('a');
+  a.textContent=text+' ↗';a.target='_blank';a.rel='noopener';a.href=url;
+  return a;
 }
+function stopWatching(){
+  $('#player').replaceChildren();
+  $('#player').hidden=$('#hidePlayer').hidden=true;
+}
+$('#hidePlayer').onclick=stopWatching;
+$('#watch').onclick=()=>{
+  if(!broadcast)return;
+  $('#live').scrollIntoView();
+  $('#feedback').hidden=!active;
+  if(active||!$('#player').hidden)return;
+  const player=document.createElement('iframe');
+  player.title='The Hot Hour live on YouTube';
+  player.referrerPolicy='strict-origin-when-cross-origin';
+  player.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+  player.src='https://www.youtube-nocookie.com/embed/'+broadcast.id+'?autoplay=1&playsinline=1';
+  $('#player').replaceChildren(player);
+  $('#player').hidden=$('#hidePlayer').hidden=false;
+};
+async function refreshShow(){
+  if(refreshing)return;
+  refreshing=true;
+  try{
+    const res=await fetch('/api/show',{signal:AbortSignal.timeout(9000)});
+    if(!res.ok)throw Error();
+    const info=await res.json();
+    const snapshot=JSON.stringify(info);
+    if(snapshot===latestShow)return;
+    latestShow=snapshot;
+    if(broadcast?.id!==info.live?.id)stopWatching();
+    broadcast=info.live;
+    $('#kicker span').textContent=broadcast?'Live now · The Hot Hour':'ReactivVibeAI Radio';
+    $('#watch').hidden=$('#live').hidden=!broadcast;
+    $('#listen').hidden=!!broadcast;
+    $('#channels').replaceChildren(...Object.entries(broadcast?.links||{}).map(([name,url])=>link(name,url)));
+    $('#replays').hidden=!info.episodes.length;
+    $('#episodes').replaceChildren(...info.episodes.map(ep=>link(ep.title,ep.url)));
+    const last=info.episodes[0];
+    $('#latest').textContent=last?'Latest replay ↗':'Joe on ReactivVibeAI ↗';
+    $('#latest').href=last?.url||'https://reactivvibeai.com/live/common-joe';
+  }catch{
+    latestShow='';
+    if(broadcast){stopWatching();broadcast=null;$('#kicker span').textContent='ReactivVibeAI Radio';
+      $('#live').hidden=$('#watch').hidden=true;$('#listen').hidden=false;}
+  }finally{refreshing=false;}
+}
+$('#share').onclick=async()=>{
+  const url=location.origin+'/call';
+  try{
+    if(navigator.share)return await navigator.share({title:document.title,url});
+    await navigator.clipboard.writeText(url);
+    $('#share').textContent='Link copied';
+    setTimeout(()=>$('#share').textContent='Share show ↗',2500);
+  }catch(e){if(e.name!=='AbortError')prompt('Share the show',url);}
+};
+refreshShow();
+setInterval(()=>{if(!document.hidden)refreshShow();},10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshShow();});
 let active=null,poll=0;
 function show(badge,title,note,style=''){
+  $('#lineStatus').textContent=badge;$('#lineStatus').className=style;
   $('#badge').textContent=badge;$('#badge').className='state '+style;
   $('#title').textContent=title;$('#note').textContent=note;
 }
@@ -154,7 +177,7 @@ async function check(){
       $('#request').hidden=false;$('#retry').hidden=true;return;
     }
     if(info.full)show('Line full','Hang tight','Joe’s waiting room is full. This page checks for a spot automatically.');
-    else show('Lines closed','Catch the next call-in','Joe isn’t taking calls right now. Keep this page open and the form will appear when the lines open.');
+    else show('Lines closed','Got a better take?','Joe isn’t taking calls right now. Stay on this page and the form will open automatically.');
   }catch{
     if(id!==poll||active)return;
     show('Offline','Can’t reach the studio','Check your connection and try again.');
@@ -190,6 +213,7 @@ $('#request').onsubmit=async e=>{
   if(active)return;
   const name=$('#name').value.trim(),topic=$('#topic').value.trim();
   if(!name||!topic){$('#result').textContent='Enter a name and a short topic.';return;}
+  stopWatching();
   const session=active={};
   poll++;
   $('#request').hidden=true;$('#result').textContent='';

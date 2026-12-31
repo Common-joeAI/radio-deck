@@ -11,6 +11,7 @@
     "test:studio": "node studio-test.js",
     "test:pads": "node pads-test.js",
     "test:calls": "node calls-test.js",
+    "test:video": "node video-test.js",
     "test:loop": "node loop-test.js"
   },
   "devDependencies": {
