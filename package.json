@@ -2,12 +2,18 @@
   "name": "radio-deck",
   "version": "1.0.0",
   "private": true,
-  "description": "Single-file browser radio show deck: mic chain with noise cleanup, soundboard, song queue, recorder.",
+  "description": "Private Radio Deck studio, rolling news prompter, live AI return and local recording.",
   "scripts": {
     "test": "node smoke-test.js",
-    "test:audio": "node audio-test.js"
+    "test:audio": "node audio-test.js",
+    "start": "node server.js",
+    "setup": "node account.js",
+    "test:studio": "node studio-test.js"
   },
   "devDependencies": {
     "puppeteer-core": "^23.0.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

@@ -1,11 +1,11 @@
 const puppeteer = require('puppeteer-core');
 const path = require('path');
 
-const FILE = 'file://' + path.resolve(__dirname, 'index.html');
+const {FILE,executablePath}=require('./browser-test');
 
 (async () => {
   const browser = await puppeteer.launch({
-    executablePath: '/usr/bin/google-chrome',
+    executablePath,
     headless: 'new',
     args: [
       '--no-sandbox', '--disable-setuid-sandbox',

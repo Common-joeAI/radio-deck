@@ -1,103 +1,36 @@
 # Radio Deck
 
-A single-file browser broadcast console: microphone with noise cleanup, a soundboard, a song queue, and a recorder. No build step, no backend, no dependencies at runtime. Everything runs locally in the browser; audio never leaves the machine.
+Private recording studio at [radio.common-joe.com](https://radio.common-joe.com). The owner signs in before the server delivers the console. Chrome or Edge on desktop is recommended. The standalone `index.html` can still run the mixer offline. Never serve it as a public static site.
 
-**Live:** https://radio.common-joe.com
+## Run it locally
 
-## Where it is hosted
+Use Node 20 or newer. The server needs no third-party packages.
 
-| Piece | Where |
-| --- | --- |
-| Live site | `https://radio.common-joe.com` (static file, HTTPS) |
-| Webroot | `/var/www/common-joe.com/radio/index.html` on the VPS (`cjoe@67.38.45.238`) |
-| nginx vhost | `/etc/nginx/sites-enabled/radio.common-joe.com` (serves the webroot, `Cache-Control: no-cache`) |
-| TLS | Let's Encrypt via `certbot --nginx`, auto-renew |
-| DNS | `A radio.common-joe.com -> 67.38.45.238`, Cloudflare zone `common-joe.com`, DNS-only |
-| Repo checkout on VPS | `/home/cjoe/radio-deck` (clone of this repo) |
-
-The whole app is `index.html` (HTML + CSS + JS inline, ~75 KB). Nothing else is served.
-
-## Deploying a change
-
-Edit `index.html`, push to `main`, then on the VPS:
-
-```bash
-cd ~/radio-deck && ./deploy.sh
+```sh
+npm run setup
+npm start
 ```
 
-`deploy.sh` does `git pull --ff-only` and copies `index.html` into `/var/www/common-joe.com/radio/`. No nginx reload or restart is needed. To deploy the local copy without pulling: `./deploy.sh --no-pull`.
+Save the generated password, then open [the local studio](http://127.0.0.1:4782). Setup writes only a salted scrypt hash to `~/.radio-deck/owner.json`. Set `DECK_HOME` to choose a different private configuration directory. To reset the password, run `node account.js --replace` and restart the service. An optional `intro.txt` in that directory supplies your initial personal script. Do not store credentials or personal scripts in this public repository.
 
-Manual one-liner from anywhere with SSH access to the VPS:
+## Run a show
 
-```bash
-scp index.html cjoe@67.38.45.238:/var/www/common-joe.com/radio/index.html
-```
+1. Select your microphone and calibrate the gate in a quiet room. Mic monitoring is off by default. Use headphones before enabling Monitor. The full mix still records your mic.
+2. Open Prompter. Edit **My script** or pick news topics. Refresh previews a rundown. Numbered buttons jump to stories. Open the linked originals and check the wording before going on air. The five desks use The Guardian, BBC News and NASA feeds with a five-minute server cache and a 48-hour publication window. Missing feeds are skipped. The headlines version reads publisher text and prepared questions. For broadcast use, check permissions and adapt it in your own words.
+3. **Start show** requests the latest set and rolls it without starting a recording. Review edits using Roll instead of Start show, which replaces the news draft. Voice trigger arms browser speech recognition for the words “Start show”. Browser support varies. Speech may go to the browser provider and listening stops on mute, timeout or command. Your personal script and news copy stay separate. News edits last for this page session.
+4. Use **AI co-host → Connect** with headphones. Use a session API key or set `OPENAI_API_KEY` on the studio server. The session option keeps the key only in server memory for that sign-in. Forget it from the same dialog or sign out. Keys never go into local storage. OpenAI API usage is billed separately. The optional AI-written brief sends selected public stories to the Responses API. Check AI copy before reading it.
+5. During an OpenAI voice session, the processed mic goes to the Realtime API by WebRTC. The returning voice is a separate channel. No playlist, pad or master feed is sent. This is a new model session with no prior chat history. Conversation responds automatically and accepts “Start show”. Loading a news show switches to cue mode so the co-host waits while you read. Press C at a question, then T to keep rolling. Choose Manage to resume free conversation, cut the reply or disconnect. Recording controls do not disconnect the call. Tell the audience the second voice is AI. Reconnect between long sessions if needed. The optional **Bring in a voice tab** route captures shared tab audio only. That tab handles its own mic, mute and privacy. Choose the voice tab, enable share audio and avoid sharing the studio itself.
+6. Select full mix or mic only, then press R. Stop to save the take. Full mix includes the co-host, pads and music. Mic only excludes them and bypasses master volume. Mute applies to mic capture and the built-in AI connection. Add markers with F. You can play, download or delete takes and export marker times in Recordings.
 
-## Running locally
+## On this device
 
-Open `index.html` in Chrome (double-click works; `file://` is a secure context for `getUserMedia`). Allow the microphone when prompted. Headphones recommended so the mic does not pick up the speakers.
+Finished takes and custom pads live in IndexedDB for this browser profile and origin. Download important takes. Clearing site data, private browsing or storage eviction can remove them. Unfinished recordings stay in memory. Sessions and browser storage are independent. Anyone who controls the local browser profile may be able to read its files. The track queue and news edits reset on reload. Recordings are WebM/Opus or a browser-supported fallback. No broadcast stream goes public.
 
-## Tests
+Press 1 through = for pads, Esc to cut pads, Space to play or pause a track, M to mute, R to record or stop, P to pause or resume a recording, F to mark, C to cue the co-host and T to toggle the prompter. Drop a file on a pad to replace it, right-click to reset it, or drop multiple songs onto Music.
 
-Headless Chrome with a fake microphone (beeps), no real hardware needed:
+## Service and tests
 
-```bash
-npm install
-npm test            # smoke test: mic init, pads, queue playback, recording, layout overflow at 3 widths
-npm run test:audio  # deeper checks: gate/duck levels, custom pad upload, pause/resume, auto-set gate
-```
-
-The scripts use `/usr/bin/google-chrome` via `puppeteer-core` and load `index.html` over `file://`. Change `executablePath` in the test files if Chrome lives elsewhere. Screenshots are written next to the tests.
-
-## What it does
-
-- **Mic channel** (`#micSelect`, `#muteBtn`, `#hpf`, `#gateThresh`, `#gateAuto`, `#eqLow/Mid/High`, `#micGain`, toggles `#nsToggle #ecToggle #agcToggle #gateToggle #compToggle`)
-  - Browser noise suppression, echo cancellation, auto gain (restarts `getUserMedia` with those constraints).
-  - Web Audio chain: high-pass (20-300 Hz) -> low shelf (200 Hz) -> peaking (1.5 kHz) -> high shelf (6 kHz) -> noise gate -> compressor -> mic gain -> mic bus.
-  - Gate is analyser-driven: RMS of the pre-gate signal is compared to the threshold every animation frame; `gateGain` opens in ~5 ms and closes in ~120 ms. "Auto-set from room" samples 1.6 s of room tone and sets the threshold 6 dB above the median.
-  - Live level meter, dB readout, waveform scope, gate LED, mute (button or `M`).
-- **Soundboard** (12 pads, keys `1`-`0`, `-`, `=`): all built-in sounds are synthesized with Web Audio (airhorn, rimshot, tada, ding, buzzer, applause, drumroll, scratch, sad trombone, whoosh, news sting, boing). Pencil on a pad loads a custom audio file (decoded to an `AudioBuffer`, saved in IndexedDB store `radiodeck` / `pads`, restored on load). Right-click resets to built-in.
-- **Song queue**: `+ ADD SONGS` adds local audio files (object URLs). Play/pause (`Space`), next/prev, seek by clicking the progress bar, reorder, remove, auto-advance, volume. Music plays through an `<audio>` element routed via `createMediaElementSource` into the mix bus. "Duck under mic" lowers the music to 22% while the mic level is above -36 dB.
-- **Recorder**: `MediaRecorder` on either the full mix (master bus -> `MediaStreamAudioDestinationNode`) or mic-only (mic bus -> second destination). Records `audio/webm;codecs=opus` (falls back to `audio/webm` / `audio/mp4`), 128 kbps, pause/resume, timer, playback preview, download, delete. Recordings live in memory for the session only.
-- **Master / faders**: master volume, soundboard volume, music volume, mic gain.
-- **Show name**: persisted in `localStorage` under `radiodeck.showName`.
-
-## Audio graph
-
-```
-mic stream -> hp -> low -> mid -> high -> gateAnalyser -> gateGain -> comp -> micGain -> micBus -+-> master -> destination (speakers)
-                                                                                                 |        +-> mixDest  (recorder: full mix)
-                                                                                                 +-> micDest (recorder: mic only)
-                                                                                                 +-> micAnalyser (meter, scope, duck key)
-
-pads (synths / buffers) -> sfxBus -----------------------------------------> master
-<audio> -> musicGain -> duckGain -----------------------------------------> master
-master -> masterAnalyser (master meter)
-```
-
-## Code map (all inside `index.html`)
-
-| Section | What |
-| --- | --- |
-| `:root` CSS + panels | Dark console UI: topbar, grid areas `mic rec / pads queue`, responsive under 1060px |
-| `initAudio()` | Builds buses, destinations, mic chain, analysers, the `<audio>` element |
-| `startMic()` / `refreshDevices()` / `micFailed()` | `getUserMedia` with constraints, device list, retry on click of the MIC LED |
-| `loop()` | `requestAnimationFrame`: gate, meters, ducking, scope, progress bar |
-| `synth*()` + `BUILTIN_PADS` | Web Audio sound generators and pad table |
-| `triggerPad()`, `renderPads()`, `loadPadPresets()` | Soundboard logic and IndexedDB persistence |
-| `addSongs()`, `setCurrent()`, `playPause()`, `nextTrack()`, `prevTrack()`, `moveItem()`, `removeItem()` | Queue |
-| `startRec()`, `stopRec()`, `togglePauseRec()`, `finishRec()` | Recorder |
-| `wire()` | All DOM event listeners and keyboard shortcuts |
-
-Debug hook: `window.__deck` exposes `{ S, triggerPad, addSongs, startRec, stopRec, toggleMute, playPause, setCurrent, startMic, applyComp }` (used by the tests).
-
-## Keyboard shortcuts
-
-`1`-`0`, `-`, `=` fire pads; `M` mutes the mic; `Space` plays/pauses the queue. Shortcuts are ignored while typing in an input.
-
-## Notes and limits
-
-- Built for Chrome/Edge (Chromium). Safari and Firefox support the core API but `MediaRecorder` mime types differ.
-- Recording format is WebM/Opus; convert with ffmpeg if you need WAV/MP3 (`ffmpeg -i file.webm out.wav`).
-- Custom pads persist in IndexedDB per browser; the queue and recordings are per session.
-- Browser noise suppression depends on the device/driver; the gate, high-pass, EQ and compressor run in Web Audio regardless.
+- `server.js` serves the login and gated app, checks origin and host, limits login attempts and expires sessions after 12 hours. It listens on loopback. `DECK_ORIGIN` must match the public HTTPS origin behind nginx. The proxy must set Host and overwrite X-Real-IP. Restarting invalidates existing sessions.
+- `news.js` handles RSS and optional structured AI copy. `voice.js` handles the [Realtime WebRTC exchange](https://developers.openai.com/api/docs/guides/voice-webrtc?voice-api=realtime). Override model IDs with `DECK_WRITER` and `DECK_VOICE_MODEL`. The VPS user service optionally loads `~/.radio-deck/studio.env` with mode 600.
+- See [deployment notes](AGENT-SSH.md). Do not publish the static file or personal configuration.
+- Install test dependencies with `npm install`. Set `CHROME_PATH` if Chrome is outside the standard locations. Run `npm test`, `npm run test:audio` and `npm run test:studio`. Tests use a synthetic mic. The studio suite fetches live feeds, simulates a final browser speech result and uses a local WebRTC peer. It makes no paid model calls.

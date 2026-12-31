@@ -2,3 +2,10 @@ node_modules/
 *.png
 drop.wav
 package-lock.json
+.env
+*.env
+.radio-deck/
+owner.json
+*.pem
+*.key
+*.bundle

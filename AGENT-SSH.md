@@ -1,52 +1,16 @@
-# Agent SSH access
+# Private studio deployment
 
-A dedicated SSH key is authorized for agents on the VPS account `cjoe`. The key's comment in
-`/home/cjoe/.ssh/authorized_keys` is `gpt-agent@radio-deck`.
+The site is served by a Node user service behind nginx. Keep authentication in the request path. **Do not copy the studio HTML into the public webroot.** Use the authorized deployment login and verify the SSH host key before connecting. Credentials stay outside the repository.
 
-## Connect
+## Release
 
-```bash
-ssh cjoe@67.38.45.238
-```
+1. Test locally with the commands in the README. Check the current branch and any uncommitted changes before updating the server checkout at `~/radio-deck`.
+2. Fast-forward the deployed branch to the tested commit. Run `./deploy.sh --no-pull` from that checkout. Without the flag it pulls first. It verifies the private owner configuration, installs the user unit, restarts it and checks for the login and an anonymous 401. Restarting the server invalidates existing sign-ins. Schedule updates between takes.
+3. Check `systemctl --user status radio-deck` and `journalctl --user -u radio-deck`. Test the public URL from outside the VPS network. An anonymous request for / or /index.html should serve only the sign-in page. An anonymous request for /api/status must return 401. Test an authorized sign-in, a rundown and a sign-out.
+4. For rollback, restore the prior authenticated service release. If it is unavailable leave a maintenance page or deny access until fixed. Do not roll back to a public console.
 
-- Host key fingerprints (verify on first connect):
-  - `ED25519 SHA256:T8PArSDekmsDBcnG6ghf+V9E12guJL+0EEjpbXa/HWw`
-  - `ECDSA SHA256:8KnDpX5Suavh8EHaGYnUwDfI2WbDj9h4WLXWFTUUCGw`
-  - `RSA SHA256:75LL3n0Fs48X60IMr6iQzExYdTJ9UUrYMCa+T8zdX+E`
-- Shell: bash. Home: `/home/cjoe`.
+## Initial setup
 
-## Where things are
+Use Node 20+ and a persistent user manager with lingering enabled. Prepare the private owner hash as described in the README, verify that the service origin matches the TLS domain, and deploy the service. Verify it on loopback before routing traffic. The service expects the Host header to match the configured domain.
 
-| Piece | Path |
-| --- | --- |
-| Git repo (source) | `/home/cjoe/radio-deck` (remote `origin` = https://github.com/Common-joeAI/radio-deck.git, branch `main`) |
-| App file | `/home/cjoe/radio-deck/index.html` (HTML + CSS + JS inline, no build step) |
-| Live webroot | `/var/www/common-joe.com/radio/index.html` |
-| Live site | https://radio.common-joe.com |
-| nginx vhost | `/etc/nginx/sites-enabled/radio.common-joe.com` (serves the webroot directly, no reload needed after copying) |
-
-`git push` works from the VPS: HTTPS credentials for GitHub are stored in `~/.git-credentials` (mode 600).
-
-## Edit, test, publish
-
-```bash
-cd ~/radio-deck
-# 1. edit index.html (or any file)
-# 2. optional: npm install && npm test        # headless Chrome smoke test, needs /usr/bin/google-chrome
-# 3. commit + push
-git add -A && git commit -m "describe the change" && git push
-# 4. deploy to the live webroot
-./deploy.sh --no-pull        # copies index.html into /var/www/common-joe.com/radio/
-# or: ./deploy.sh             # git pull --ff-only first, then copy
-# 5. verify
-sha256sum index.html /var/www/common-joe.com/radio/index.html
-```
-
-The VPS is behind NAT, so curling https://radio.common-joe.com from the VPS itself fails; check
-the live site from outside, or compare the sha256 of the webroot file with the repo file.
-
-## Notes
-
-- `README.md` documents the audio graph, code map, element IDs and the `window.__deck` test hook.
-- The API/console user is `cjoe`; `sudo` is password-gated except for nginx, certbot and `cp`/`ln` helpers.
-- Do not edit nginx configs in place; stage a copy and use `sudo cp` (see README for the vhost path).
+Preserve the existing TLS, ACME location and HTTP redirect. Back up the radio subdomain configuration privately and stage a copy with only the root location replaced by the block in `nginx-location.conf`. Validate with `nginx -t`, reload nginx and verify externally. The HTML, API routes and error responses all go through the same private service.

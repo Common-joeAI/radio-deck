@@ -1,7 +1,7 @@
 const puppeteer = require('puppeteer-core');
 const path = require('path');
 const fs = require('fs');
-const FILE = 'file://' + path.resolve(__dirname, 'index.html');
+const {FILE,executablePath}=require('./browser-test');
 
 function writeWav(file, seconds, freq){
   const sr=44100, n=sr*seconds, buf=Buffer.alloc(44+n*2);
@@ -13,7 +13,7 @@ function writeWav(file, seconds, freq){
 }
 
 (async () => {
-  const browser = await puppeteer.launch({ executablePath:'/usr/bin/google-chrome', headless:'new',
+  const browser = await puppeteer.launch({ executablePath, headless:'new',
     args:['--no-sandbox','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required','--window-size=1440,1000'],
     defaultViewport:{width:1440,height:1000} });
   const page = await browser.newPage();

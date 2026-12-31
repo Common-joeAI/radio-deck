@@ -1,0 +1,18 @@
+[Unit]
+Description=Radio Deck private studio
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/radio-deck
+Environment=PORT=4782
+Environment=DECK_ORIGIN=https://radio.common-joe.com
+EnvironmentFile=-%h/.radio-deck/studio.env
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+UMask=0077
+
+[Install]
+WantedBy=default.target
