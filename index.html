@@ -111,6 +111,8 @@ details{margin-top:12px;border-top:1px solid var(--line)}summary{padding-top:12p
 .pad-edit svg{width:12px;height:12px}.pad:hover .pad-edit,.pad-edit:focus-visible{opacity:1}
 .pad-name{font-weight:590;font-size:clamp(11px,.95vw,14px);max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--white)}
 .queue-panel{--accent:#b6a4ff}
+#queueSave{order:1;font-size:11px;font-weight:500;letter-spacing:0;text-transform:none}
+#queueSave:empty{display:none}
 .np{gap:15px}
 #npArt{width:76px;height:76px;flex:none;display:grid;place-items:center;border-radius:10px;background:linear-gradient(130deg,#444256,#242332);overflow:hidden}
 #npArt div{width:67px;height:67px;border-radius:50%;background:radial-gradient(circle,#16141b 0 4%,#e09d7e 5% 8%,#ff734f 9% 27%,#15151a 28% 34%,transparent 35%),repeating-radial-gradient(circle,transparent 0 1px,#0d0d0fbb 1px 2px),conic-gradient(#16171b,#52535b 12%,#0c0d10 22%,#1d1c21 45%,#797982 60%,#111115 73%,#151519);box-shadow:0 3px 10px #0009;border:2px solid #0d0e11}
@@ -441,7 +443,7 @@ dialog p{color:#c9cfd9}#keys{margin:0;display:grid;grid-template-columns:auto 1f
         </div>
         <div class="slider-row"><label for="musicVol"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Zm13-1q3 4 0 8m3-11q5 7 0 14"/></svg>Music</label><input id="musicVol" type="range" min="0" max="100" value="80"><output>80%</output></div>
         <label class="switch" title="Automatically lower music while you or the caller speak">Auto-duck music<input type="checkbox" id="duckToggle" checked></label>
-        <div class="rule">Up next <span id="qCount"></span></div>
+        <div class="rule">Up next <span id="qCount"></span><span id="queueSave" role="status" title="Music is saved only in this browser"></span></div>
         <div id="queueList"></div>
       </div>
     </section>
@@ -523,7 +525,7 @@ dialog p{color:#c9cfd9}#keys{margin:0;display:grid;grid-template-columns:auto 1f
   <p>Start show opens a news script. Refresh previews another selection. Choose a story number to jump to it, or open the source to check facts. Your own script stays separate.</p>
   <p>Copy the caller link, then open the lines. Take live sends your microphone, music and pads to that caller, even with recording stopped. Close lines ends the call and clears the queue.</p>
   <p>Use headphones for mic monitoring. Record saves the full mix including the caller, or choose Mic only for an isolated take. Markers can be downloaded with the take.</p>
-  <p>Drop a sound file onto a pad or use its pencil. Right-click a custom pad to restore the original. Drop tracks onto Music to queue them.</p>
+  <p>Drop a sound file onto a pad or use its pencil. Right-click a custom pad to restore the original. Drop tracks onto Music. Wait for “Saved here” before reloading. The queue returns paused in this browser. Removing a track also removes its saved copy.</p>
   <dl id="keys"></dl>
 </div></dialog>
 <dialog id="listenInfo"><div class="head"><h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></svg>Voice trigger</h2><button class="icon dismiss" aria-label="Close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -568,7 +570,7 @@ const S = {
   micAnalyser:null, masterAnalyser:null, gateAnalyser:null,
   gateBuf:null, micBuf:null, masterBuf:null,
   scope:null, scopeCtx:null,
-  audioEl:null, musicSource:null, queue:[], current:-1, playing:false, loop:false, uid:0,
+  audioEl:null, musicSource:null, queue:[], current:-1, playing:false, loop:false,
   recState:'idle', recorder:null, recPaused:false, recElapsed:0, recSegStart:0, recTick:null,
   recSource:'mix', recDurAtStop:0, recordings:[], noteTimer:null,
   pads:[], padEls:[], padEditIdx:-1
@@ -803,7 +805,7 @@ function wireDeck(){
   const cmds={'R':'Start or stop recording','P':'Pause or resume recording','F':'Mark this moment','M':'Mute or unmute mic','C':'Hang up the active caller','T':'Roll or pause prompter','1 – =':'Trigger sound pads','Esc':'Stop pads or leave focus','Space':'Play or pause track'};
   $('#keys').innerHTML=Object.entries(cmds).map(([key,item])=>'<dt>'+key+'</dt><dd>'+item+'</dd>').join('');
   window.addEventListener('beforeunload',e=>{
-    if(S.recState!=='idle'||S.saving||line?.id){e.preventDefault();e.returnValue='';}
+    if(S.recState!=='idle'||S.saving||musicStore.writing||line?.id){e.preventDefault();e.returnValue='';}
   });
   new ResizeObserver(sizeScope).observe($('#scope'));
 }
@@ -1216,7 +1218,7 @@ function initAudio(){
   });
   a.addEventListener('loadedmetadata', () => {
     const item = S.queue[S.current];
-    if(item && isFinite(a.duration)){ item.duration = a.duration; updateNP(); renderQueue(); }
+    if(item && isFinite(a.duration))updateDuration(item,a.duration);
   });
 }
 
@@ -1486,35 +1488,140 @@ function openPadPicker(i){
 /* ============================================================
    song queue
 ============================================================ */
+// Store audio once per track. Queue edits only change a small ordered list
+// and the selection. A transaction keeps the list and its blobs in sync.
+const musicStore={db:null,revision:0,writing:false,dirty:false};
+function queueStatus(text,error=false){
+  const el=$('#queueSave');
+  el.textContent=text;
+  el.classList.toggle('warn',error);
+}
+function musicUnavailable(message){
+  musicStore.db?.close();
+  musicStore.db=null;
+  queueStatus('Session only',true);
+  toast(message);
+}
+function saveQueue(){
+  const store=musicStore;
+  store.dirty=true;
+  if(!store.db||store.writing)return;
+  store.dirty=false;
+  store.writing=true;
+  queueStatus('Saving…');
+  const items=S.queue.slice();
+  const order=items.map(item=>item.id);
+  const current=items[S.current]?.id;
+  const revision=store.revision+1;
+  let tx,conflict=false;
+  try{
+    tx=store.db.transaction('music','readwrite');
+    const records=tx.objectStore('music');
+    const request=records.get('queue');
+    request.onsuccess=()=>{
+      const prior=request.result;
+      // A second studio tab must not silently replace a newer queue.
+      if((prior?.revision||0)!==store.revision){conflict=true;tx.abort();return;}
+      const old=new Set(prior?.order);
+      for(const {id,name,blob} of items){
+        if(!old.delete(id))records.put({id,name,blob},id);
+      }
+      for(const removed of old)records.delete(removed);
+      records.put({revision,order,current},'queue');
+    };
+    tx.oncomplete=()=>{
+      store.writing=false;
+      store.revision=revision;
+      if(store.dirty)saveQueue();
+      else queueStatus(order.length?'Saved here':'');
+    };
+    tx.onabort=()=>{
+      store.writing=false;
+      if(conflict)return musicUnavailable('The music queue changed in another tab. Reload to see that saved queue.');
+      if(store.dirty)return saveQueue();
+      queueStatus('Not saved',true);
+      toast('Could not save music. Check browser storage. Your last saved queue is unchanged.');
+    };
+  }catch{
+    store.writing=false;
+    musicUnavailable('Could not save music. Keep your original files.');
+  }
+}
+function restoreQueue(){
+  queueStatus('Loading…');
+  let request;
+  const fail=()=>musicUnavailable('Saved music unavailable. Queue changes will last only in this tab.');
+  try{request=indexedDB.open('radio-deck-music',1);}catch{return fail();}
+  request.onupgradeneeded=()=>request.result.createObjectStore('music');
+  request.onerror=fail;
+  request.onsuccess=()=>{
+    const db=request.result;
+    db.onversionchange=fail;
+    db.onclose=fail;
+    const tx=db.transaction('music','readonly');
+    const rows=tx.objectStore('music').getAll();
+    tx.onabort=()=>{db.close();fail();};
+    tx.oncomplete=()=>{
+      const list=rows.result.find(row=>row.order);
+      if(list){
+        const tracks=new Map(rows.result.map(row=>[row.id,row]));
+        const saved=list.order.map(id=>tracks.get(id));
+        if(saved.some(item=>!(item?.blob instanceof Blob))){db.close();fail();return;}
+        // An import can finish before IndexedDB opens. Append it without
+        // interrupting a track the host has already started playing.
+        const playing=S.queue[S.current];
+        for(const item of saved)item.url=URL.createObjectURL(item.blob);
+        S.queue=saved.concat(S.queue);
+        musicStore.revision=list.revision;
+        if(playing)S.current=S.queue.indexOf(playing);
+        else if(saved.length)setCurrent(Math.max(0,list.order.indexOf(list.current)),false,false);
+        for(const item of saved)if(item!==S.queue[S.current])probeTrack(item);
+        renderQueue();updateNP();
+      }
+      musicStore.db=db;
+      if(musicStore.dirty)saveQueue();
+      else queueStatus(S.queue.length?'Saved here':'');
+    };
+  };
+}
+function updateDuration(item,duration){
+  item.duration=duration;
+  const idx=S.queue.indexOf(item);
+  if(idx<0)return;
+  const label=$('#queueList [data-idx="'+idx+'"] .q-dur');
+  if(label)label.textContent=fmt(duration);
+  if(idx===S.current)updateNP();
+}
+function probeTrack(item){
+  const probe=new Audio();
+  probe.preload='metadata';
+  probe.onloadedmetadata=()=>updateDuration(item,isFinite(probe.duration)?probe.duration:0);
+  probe.src=item.url;
+}
 function addSongs(files){
   let added = 0;
   for(const f of files){
     if(!f) continue;
     const looksAudio = (f.type && f.type.indexOf('audio') === 0) || /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|webm)$/i.test(f.name || '');
     if(!looksAudio) continue;
-    const url = URL.createObjectURL(f);
-    const item = { id: ++S.uid, name: (f.name || 'Untitled').replace(/\.[^.]+$/, ''), url, duration: 0 };
+    const item = {id:crypto.randomUUID(),name:(f.name || 'Untitled').replace(/\.[^.]+$/, ''),blob:f,url:URL.createObjectURL(f),duration:0};
     S.queue.push(item);
     added++;
-    // The active element already loads metadata for the first queued track.
-    if(S.queue.length===1 && S.current<0)continue;
-    const probe = new Audio();
-    probe.preload = 'metadata';
-    probe.src = url;
-    probe.addEventListener('loadedmetadata', () => {
-      item.duration = isFinite(probe.duration) ? probe.duration : 0;
-      renderQueue();
-      if(S.queue[S.current] === item) updateNP();
-    });
+    if(S.queue.length>1)probeTrack(item);
   }
-  if(added > 0 && S.current < 0 && S.queue.length > 0) setCurrent(0, false);
-  renderQueue();
+  if(added){
+    if(S.current<0)setCurrent(0,false,false);
+    else{renderQueue();updateNP();}
+    saveQueue();
+  }
   return added;
 }
 
-function setCurrent(i, autoplay){
+function setCurrent(i, autoplay, persist=true){
   const item = S.queue[i];
+  const changed=S.current!==i;
   S.current = i;
+  if(changed&&persist)saveQueue();
   const a = S.audioEl;
   if(!item){
     a.pause();
@@ -1581,7 +1688,7 @@ function moveItem(idx, dir){
   const cur = S.queue[S.current];
   const tmp = S.queue[idx]; S.queue[idx] = S.queue[j]; S.queue[j] = tmp;
   S.current = S.queue.indexOf(cur);
-  renderQueue(); updateNP();
+  renderQueue(); updateNP();saveQueue();
 }
 
 function removeItem(idx){
@@ -1602,7 +1709,7 @@ function removeItem(idx){
       try{ S.audioEl.load(); }catch(e){}
     }
   } else if(idx < S.current){ S.current--; }
-  syncPlayUI(); updateNP(); renderQueue();
+  syncPlayUI(); updateNP(); renderQueue();saveQueue();
 }
 
 function syncPlayUI(){
@@ -1644,7 +1751,7 @@ function renderQueue(){
       + '<div class="q-btns">'
       + '<button type="button" data-act="up" title="Move up">↑</button>'
       + '<button type="button" data-act="down" title="Move down">↓</button>'
-      + '<button type="button" data-act="rm" title="Remove">✕</button>'
+      + '<button type="button" data-act="rm" title="Remove from this browser’s queue">✕</button>'
       + '</div></div>';
   }).join('');
 }
@@ -2074,7 +2181,8 @@ async function init(){
   setInterval(tickClock, 500);
   requestAnimationFrame(loop);
 
-  // restore saved custom pads
+  // Restore local media without starting playback.
+  restoreQueue();
   loadPadPresets();
 
   // mic prompt

@@ -31,6 +31,8 @@ The line starts closed. The queue holds up to 12 connections including one activ
 
 ## Music
 
+Add files or drag them onto Music. Wait for **Saved here** before reloading. The audio, queue order and selected track return in the same browser profile. Playback starts paused at the beginning of the selected track. Removing a track deletes its saved copy from that queue. Keep your original files. If storage is unavailable, the queue still works for the current session.
+
 The **loop button** in the Music transport repeats the current track when it ends (repeat-one), so a music bed keeps playing under the show. The setting is saved per browser (`radiodeck.loop`). Manual Next still skips to the next track.
 
 ## Sample pads
@@ -41,7 +43,7 @@ See [sample credits and durations](SAMPLES.md). Run `npm run test:pads` to check
 
 ## On this device
 
-Finished takes and custom pads live in IndexedDB for this browser profile and origin. Download important takes. Clearing site data, private browsing or storage eviction can remove them. Unfinished recordings stay in memory. Sessions and browser storage are independent. Anyone who controls the local browser profile may be able to read its files. The track queue and news edits reset on reload. Recordings are WebM/Opus or a browser-supported fallback. No broadcast stream goes public.
+Queued music, finished takes and custom pads live in IndexedDB for this browser profile and origin. Download important takes. Clearing site data, private browsing or storage eviction can remove them. Unfinished recordings stay in memory. Sessions and browser storage are independent. Anyone who controls the local browser profile may be able to read its files. News edits reset on reload. Recordings are WebM/Opus or a browser-supported fallback. No broadcast stream goes public.
 
 Press 1 through = for pads, Esc to cut pads, Space to play or pause a track, M to mute, R to record or stop, P to pause or resume a recording, F to mark, C to hang up the active caller and T to toggle the prompter. Drop a file on a pad to replace it, right-click to reset it, or drop multiple songs onto Music.
 

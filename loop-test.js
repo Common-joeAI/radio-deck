@@ -1,5 +1,9 @@
 // Verifies the LOOP button: a short track repeats when it ends, and stops at the end when loop is off.
 const puppeteer = require('puppeteer-core');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const assert = require('node:assert/strict');
 const { FILE, executablePath } = require('./browser-test');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -24,6 +28,7 @@ function makeWav(seconds, hz, rate) {
     defaultViewport: { width: 1440, height: 1000 },
   });
   const page = await browser.newPage();
+  page.setDefaultTimeout(8000);
   const errors = [];
   page.on('pageerror', e => errors.push('PAGEERR ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('CONSOLE ' + m.text()); });
@@ -68,6 +73,56 @@ function makeWav(seconds, hz, rate) {
   const pass = before.q === 1 && on.loop === true && on.playing === true && on.paused === false && on.current === 0 &&
                on.t < 0.95 && on.pressed === 'true' && /LOOP/.test(on.meta) && on.stored === '1' &&
                off.loop === false && off.playing === false && off.paused === true && off.pressed === 'false' && off.stored === '0' && errors.length === 0;
+  const waitSaved=()=>page.waitForFunction(()=>document.querySelector('#queueSave').textContent==='Saved here');
+  const queue=()=>page.evaluate(()=>{
+    const {queue,current,audioEl,loop}=window.__deck.S;
+    return {names:queue.map(item=>item.name),current,paused:audioEl.paused,loop};
+  });
+  const restore=async()=>{
+    await waitSaved();
+    await page.reload();
+    await waitSaved();
+    await page.waitForFunction(()=>window.__deck.S.audioEl.readyState>=1);
+  };
+
+  // File picker imports must work after the original file disappears.
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'radio-queue-'));
+  const files=['intro.wav','outro.wav'].map(name=>path.join(folder,name));
+  try{
+    for(const f of files)fs.writeFileSync(f,Buffer.from(wav,'base64'));
+    await (await page.$('#songInput')).uploadFile(...files);
+    await page.waitForFunction(()=>window.__deck.S.queue.length===3);
+    await waitSaved();
+    // Release any live file handles before removing the source files.
+    await page.goto('about:blank');
+  }finally{
+    for(const f of files)if(fs.existsSync(f))fs.unlinkSync(f);
+    fs.rmdirSync(folder);
+  }
+  await page.goto(FILE);
+  await waitSaved();
+  await page.click('#loopBtn');
+  await page.click('.q-item[data-idx="2"] [data-act=up]');
+  await page.click('.q-item[data-idx="1"] .q-title');
+  await restore();
+  assert.deepEqual(await queue(),{names:['bed-test','outro','intro'],current:1,paused:true,loop:true});
+  await page.click('#playBtn');
+  await page.waitForFunction(()=>window.__deck.S.playing&&window.__deck.S.audioEl.currentTime>.12);
+  await page.click('#playBtn');
+  await page.click('.q-item[data-idx="0"] [data-act=rm]');
+  await restore();
+  assert.deepEqual(await queue(),{names:['outro','intro'],current:0,paused:true,loop:true});
+  await page.click('.q-item[data-idx="0"] [data-act=rm]');
+  await restore();
+  assert.deepEqual(await queue(),{names:['intro'],current:0,paused:true,loop:true});
+  await page.click('.q-item[data-idx="0"] [data-act=rm]');
+  await page.waitForFunction(()=>!document.querySelector('#queueSave').textContent);
+  await page.reload();
+  await page.waitForFunction(()=>!document.querySelector('#queueSave').textContent);
+  assert.deepEqual(await queue(),{names:[],current:-1,paused:true,loop:true});
+  console.log('Track audio, order, selection, paused restore, repeat and removal survived reloads.');
+
+  assert.deepEqual(errors,[]);
   console.log('errors', JSON.stringify(errors));
   console.log(pass ? 'LOOP TEST PASS' : 'LOOP TEST FAIL');
   await browser.close();
