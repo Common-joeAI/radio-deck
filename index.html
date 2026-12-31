@@ -1,0 +1,1719 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radio Deck</title>
+<meta name="theme-color" content="#0a0c10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2311151c'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ff453a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0c10; --panel:#11151c; --panel2:#0c1016; --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
+  --text:#eef1f5; --dim:#8b95a5; --dim2:#5d6675;
+  --red:#ff453a; --amber:#ffb020; --mint:#3ddc97; --cyan:#4cc9f0; --violet:#9b7bff;
+  --font-d:'Barlow Condensed', Impact, sans-serif;
+  --font-b:'Inter', system-ui, -apple-system, sans-serif;
+  --font-m:'JetBrains Mono', ui-monospace, monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  min-height:100vh; color:var(--text); font-family:var(--font-b); -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(900px 480px at 6% -8%, rgba(255,69,58,.11), transparent 60%),
+    radial-gradient(820px 480px at 100% 0%, rgba(76,201,240,.07), transparent 55%),
+    radial-gradient(900px 560px at 50% 115%, rgba(155,123,255,.07), transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+button{font-family:inherit}
+::selection{background:var(--amber); color:#0a0c10}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14); border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:sticky; top:0; z-index:50; display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  padding:11px 20px; border-bottom:1px solid var(--line);
+  background:rgba(10,12,16,.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+}
+.brand{display:flex; align-items:center; gap:9px; font-family:var(--font-d); font-weight:700; font-size:25px; letter-spacing:.09em; line-height:1; white-space:nowrap}
+.brand-dot{width:11px; height:11px; border-radius:50%; background:var(--red); box-shadow:0 0 14px rgba(255,69,58,.8)}
+.brand span{color:var(--dim)}
+.show-name{
+  background:transparent; border:1px dashed transparent; border-radius:8px; padding:5px 10px;
+  font-family:var(--font-d); font-weight:600; font-size:19px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--dim); width:min(300px, 40vw); outline:none; transition:.15s;
+}
+.show-name:hover{border-color:var(--line2)}
+.show-name:focus{border-color:rgba(255,176,32,.6); color:var(--text); background:rgba(255,255,255,.03); border-style:solid}
+.show-name::placeholder{color:var(--dim2)}
+.top-right{margin-left:auto; display:flex; align-items:center; gap:12px}
+.pill{
+  display:inline-flex; align-items:center; gap:8px; padding:7px 12px; border-radius:9px;
+  font-family:var(--font-d); font-weight:600; font-size:14px; letter-spacing:.14em; border:1px solid var(--line); white-space:nowrap;
+}
+.pill i{width:8px; height:8px; border-radius:50%; background:currentColor; display:block}
+.pill.offair{color:var(--dim2); background:rgba(255,255,255,.02)}
+.pill.miclive{color:var(--amber); border-color:rgba(255,176,32,.45); background:rgba(255,176,32,.08)}
+.pill.onair{color:#fff; background:var(--red); border-color:var(--red); box-shadow:0 0 26px rgba(255,69,58,.45); animation:onairpulse 1.4s ease-in-out infinite}
+@keyframes onairpulse{0%,100%{box-shadow:0 0 12px rgba(255,69,58,.35)}50%{box-shadow:0 0 30px rgba(255,69,58,.75)}}
+.clock{font-family:var(--font-m); font-size:15px; color:var(--dim); letter-spacing:.04em; min-width:78px; text-align:right}
+
+/* ---------- layout ---------- */
+.grid{
+  display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:14px;
+  grid-template-areas:"mic rec" "pads queue";
+  padding:16px 20px 6px; max-width:1560px; margin:0 auto; align-items:start;
+}
+.mic-panel{grid-area:mic} .rec-panel{grid-area:rec} .pads-panel{grid-area:pads} .queue-panel{grid-area:queue}
+@media (max-width:1060px){
+  .grid{grid-template-columns:minmax(0,1fr); grid-template-areas:"mic" "rec" "pads" "queue"}
+}
+.panel{
+  position:relative; border:1px solid var(--line); border-radius:18px; padding:16px 18px 18px;
+  background:linear-gradient(180deg, rgba(255,255,255,.028), rgba(255,255,255,0) 110px), var(--panel);
+  box-shadow:0 12px 32px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.04);
+  min-width:0;
+}
+.panel-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:13px}
+.panel-head h2{
+  margin:0; display:flex; align-items:center; gap:9px;
+  font-family:var(--font-d); font-weight:600; font-size:20px; letter-spacing:.12em; color:var(--text);
+}
+.panel-head h2::before{content:''; width:3px; height:17px; border-radius:2px; background:var(--accent,var(--amber))}
+.mic-panel{--accent:var(--amber)} .rec-panel{--accent:var(--red)} .pads-panel{--accent:var(--cyan)} .queue-panel{--accent:var(--violet)}
+.head-tools{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.hint{font-size:11.5px; color:var(--dim2); line-height:1.45}
+.hint.warn{color:var(--amber)}
+
+/* ---------- buttons / inputs ---------- */
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; cursor:pointer;
+  font-family:var(--font-d); font-weight:600; font-size:15px; letter-spacing:.09em; text-transform:uppercase;
+  padding:8px 14px; border-radius:10px; border:1px solid var(--line2);
+  background:rgba(255,255,255,.04); color:var(--text); transition:background .15s, border-color .15s, transform .06s;
+  white-space:nowrap;
+}
+.btn:hover{background:rgba(255,255,255,.09); border-color:rgba(255,255,255,.28)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.35; cursor:default; transform:none}
+.btn.small{font-size:13px; padding:6px 10px; border-radius:8px}
+.btn.ghost{background:transparent}
+.btn.accent{background:var(--accent,var(--amber)); color:#0a0c10; border-color:transparent}
+.btn.accent:hover{filter:brightness(1.08); background:var(--accent,var(--amber))}
+a.btn{text-decoration:none}
+select{
+  background:var(--panel2); color:var(--text); border:1px solid var(--line2); border-radius:10px;
+  padding:9px 10px; font-family:var(--font-b); font-size:13px; outline:none; max-width:100%;
+}
+select:focus{border-color:rgba(255,176,32,.6)}
+.mini-label{display:block; font-family:var(--font-d); font-size:12px; font-weight:600; letter-spacing:.16em; color:var(--dim2); margin:0 0 5px}
+
+input[type=range]{
+  -webkit-appearance:none; appearance:none; width:100%; height:4px; margin:0; border-radius:2px;
+  background:#1c2431; outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:14px; height:14px; border-radius:50%; background:var(--text);
+  border:2px solid #0a0c10; box-shadow:0 0 0 1px rgba(255,255,255,.3);
+}
+input[type=range]::-webkit-slider-thumb:hover{background:#fff}
+input[type=range]::-moz-range-thumb{width:12px; height:12px; border-radius:50%; background:var(--text); border:2px solid #0a0c10}
+
+.switch{display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--dim); cursor:pointer; user-select:none; line-height:1.2}
+.switch input{display:none}
+.switch span{position:relative; flex:none; width:30px; height:17px; border-radius:99px; background:#1a2230; border:1px solid var(--line2); transition:.15s}
+.switch span::after{content:''; position:absolute; top:1px; left:1px; width:13px; height:13px; border-radius:50%; background:#8b95a5; transition:.15s}
+.switch input:checked + span{background:rgba(61,220,151,.25); border-color:rgba(61,220,151,.6)}
+.switch input:checked + span::after{left:14px; background:var(--mint)}
+.switch:hover{color:var(--text)}
+
+/* ---------- mic panel ---------- */
+.led{
+  display:inline-flex; align-items:center; gap:5px; padding:4px 8px; border-radius:6px;
+  font-family:var(--font-d); font-weight:600; font-size:12px; letter-spacing:.13em;
+  border:1px solid var(--line); color:var(--dim2); white-space:nowrap;
+}
+.led.open{color:var(--mint); border-color:rgba(61,220,151,.45); background:rgba(61,220,151,.08)}
+.led.closed{color:var(--amber); border-color:rgba(255,176,32,.38); background:rgba(255,176,32,.06)}
+.leds{display:flex; gap:6px; flex-wrap:wrap}
+.mic-top{display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:12px}
+.mic-device{flex:1; min-width:170px}
+.mic-device select{width:100%}
+.mute-btn{
+  display:inline-flex; align-items:center; gap:8px; height:42px; padding:0 18px; cursor:pointer;
+  font-family:var(--font-d); font-weight:700; font-size:19px; letter-spacing:.09em;
+  border-radius:10px; border:1px solid rgba(255,69,58,.5); background:rgba(255,69,58,.12); color:#ff9d96; transition:.15s;
+}
+.mute-btn:hover{background:rgba(255,69,58,.22)}
+.mute-btn.muted{background:var(--red); border-color:var(--red); color:#fff; box-shadow:0 0 24px rgba(255,69,58,.45)}
+.mute-btn kbd{font-family:var(--font-m); font-size:10px; padding:2px 5px; border-radius:4px; border:1px solid currentColor; opacity:.65}
+.meter-row{display:flex; align-items:center; gap:10px; margin-bottom:10px}
+.meter-label{flex:none; width:48px; font-family:var(--font-d); font-weight:600; font-size:12px; letter-spacing:.15em; color:var(--dim2)}
+.meter{
+  position:relative; flex:1; height:14px; border-radius:5px; overflow:hidden;
+  background:#06090d; border:1px solid var(--line);
+}
+.meter.big{height:18px}
+.meter-fill{
+  position:absolute; inset:0; transform-origin:left center; transform:scaleX(0);
+  background:linear-gradient(90deg,#2bb673 0%,#3ddc97 52%,#ffd23f 78%,#ff453a 96%);
+}
+.meter::after{
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:repeating-linear-gradient(90deg, transparent 0 6px, rgba(6,9,13,.92) 6px 8px);
+}
+.db{flex:none; width:52px; text-align:right; font-family:var(--font-m); font-size:12px; color:var(--dim)}
+.scope{display:block; width:100%; height:64px; margin-bottom:12px; border-radius:10px; border:1px solid var(--line); background:#06090d}
+.controls{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:8px 24px}
+@media (max-width:720px){ .controls{grid-template-columns:minmax(0,1fr)} }
+.ctl-title{
+  margin:0 0 9px; padding-bottom:6px; border-bottom:1px solid var(--line);
+  font-family:var(--font-d); font-weight:600; font-size:12px; letter-spacing:.18em; color:var(--dim2);
+}
+.toggles{display:flex; flex-direction:column; gap:8px}
+.slider-row{display:grid; grid-template-columns:92px minmax(0,1fr) 58px; align-items:center; gap:8px; margin-bottom:7px}
+.slider-row label{font-size:11.5px; color:var(--dim); white-space:nowrap}
+.slider-row output{font-family:var(--font-m); font-size:11px; color:var(--dim); text-align:right; white-space:nowrap}
+.gate-tools{display:flex; align-items:center; gap:8px; margin:2px 0 8px}
+
+/* ---------- recorder ---------- */
+.rec-main{display:flex; align-items:center; gap:12px}
+.rec-btn{
+  flex:1; display:flex; align-items:center; justify-content:center; gap:10px; height:64px; cursor:pointer;
+  border-radius:14px; border:1px solid rgba(255,69,58,.5); background:rgba(255,69,58,.12); color:#ffb3ae;
+  font-family:var(--font-d); font-weight:700; font-size:24px; letter-spacing:.12em; transition:.15s;
+}
+.rec-btn:hover{background:rgba(255,69,58,.2)}
+.rec-btn.recording{background:var(--red); border-color:var(--red); color:#fff; animation:recpulse 1.3s ease-in-out infinite}
+@keyframes recpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,69,58,.5)}50%{box-shadow:0 0 0 8px rgba(255,69,58,0)}}
+.rec-dot{width:14px; height:14px; border-radius:50%; background:currentColor; box-shadow:0 0 12px currentColor}
+.rec-side{display:flex; flex-direction:column; align-items:flex-end; gap:2px; min-width:98px}
+.rec-timer{font-family:var(--font-m); font-weight:700; font-size:29px; letter-spacing:.01em; line-height:1}
+.rec-sub{font-family:var(--font-d); font-weight:600; font-size:11px; letter-spacing:.16em; color:var(--dim2)}
+.rec-controls{display:flex; align-items:center; gap:8px; margin-top:10px}
+.rec-controls select{flex:1; padding:7px 9px; font-size:12.5px}
+.rec-list{display:flex; flex-direction:column; gap:8px; margin-top:10px; max-height:236px; overflow:auto; padding-right:2px}
+.rec-item{background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:9px 10px}
+.rec-item-top{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px}
+.rec-name{font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rec-meta{font-family:var(--font-m); font-size:10.5px; color:var(--dim2); white-space:nowrap; flex:none}
+.rec-item audio{display:block; width:100%; height:32px; margin-bottom:6px}
+.rec-actions{display:flex; gap:6px; justify-content:flex-end}
+.master-row{display:flex; align-items:center; gap:10px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line)}
+.master-row input[type=range]{flex:none; width:96px}
+
+/* ---------- soundboard ---------- */
+.inline-vol{display:flex; align-items:center; gap:7px}
+.inline-vol .mini-label{margin:0}
+.inline-vol input[type=range]{width:78px}
+.pads{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px}
+@media (max-width:620px){ .pads{grid-template-columns:repeat(3, minmax(0,1fr))} }
+.pad{
+  position:relative; height:78px; padding:0 6px; cursor:pointer; overflow:hidden; user-select:none;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  border-radius:12px; border:1px solid rgba(255,255,255,.1); color:var(--text);
+  background:linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.012)), #0d1118;
+  transition:transform .06s ease, box-shadow .15s, background .15s, border-color .15s;
+}
+.pad::before{content:''; position:absolute; top:0; left:0; right:0; height:3px; background:hsl(var(--h) 90% 58%); opacity:.85}
+.pad:hover{border-color:hsl(var(--h) 90% 58% / .55); box-shadow:0 0 0 1px hsl(var(--h) 90% 58% / .15), 0 8px 18px rgba(0,0,0,.35)}
+.pad:active,.pad.hit{
+  transform:scale(.96); background:hsl(var(--h) 85% 55% / .24); border-color:hsl(var(--h) 90% 60%);
+  box-shadow:0 0 28px hsl(var(--h) 90% 55% / .4);
+}
+.pad-name{
+  font-family:var(--font-d); font-weight:600; font-size:15.5px; letter-spacing:.08em; line-height:1.02; text-align:center;
+  overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; max-width:100%;
+}
+.pad-key{position:absolute; top:5px; left:8px; font-family:var(--font-m); font-size:9px; color:var(--dim2)}
+.pad-edit{
+  position:absolute; top:3px; right:5px; padding:2px 4px; border-radius:4px; font-size:11px; color:var(--dim2);
+  opacity:0; transition:opacity .15s; cursor:pointer; font-family:var(--font-b); line-height:1;
+}
+.pad:hover .pad-edit{opacity:.85}
+.pad-edit:hover{color:#fff; background:rgba(255,255,255,.14)}
+.pad.custom .pad-edit{opacity:.7}
+.pad-hint{margin-top:10px}
+
+/* ---------- queue ---------- */
+.np{display:flex; align-items:center; gap:12px; margin-bottom:12px; min-width:0}
+.np-art{
+  flex:none; width:56px; height:56px; border-radius:12px; display:grid; place-items:center;
+  background:linear-gradient(135deg, rgba(155,123,255,.35), rgba(76,201,240,.12)); border:1px solid var(--line2);
+}
+.eq{display:flex; align-items:flex-end; gap:3px; height:22px}
+.eq i{display:block; width:4px; height:5px; border-radius:2px; background:var(--violet)}
+.np-art.playing .eq i{animation:eqbar .9s ease-in-out infinite alternate}
+.np-art.playing .eq i:nth-child(2){animation-delay:.18s}
+.np-art.playing .eq i:nth-child(3){animation-delay:.36s}
+.np-art.playing .eq i:nth-child(4){animation-delay:.54s}
+@keyframes eqbar{from{height:4px}to{height:22px}}
+.np-info{flex:1; min-width:0}
+.np-title{font-family:var(--font-d); font-weight:600; font-size:22px; letter-spacing:.04em; line-height:1.1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.np-meta{margin-top:3px; font-family:var(--font-m); font-size:11px; color:var(--dim2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.progress{height:8px; margin-bottom:4px; border-radius:4px; overflow:hidden; background:#06090d; border:1px solid var(--line); cursor:pointer}
+#progressFill{height:100%; width:0%; border-radius:3px; background:linear-gradient(90deg,var(--violet),var(--cyan))}
+.np-times{display:flex; justify-content:space-between; margin-bottom:10px; font-family:var(--font-m); font-size:11px; color:var(--dim2)}
+.transport{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+.tbtn{
+  width:40px; height:40px; border-radius:10px; cursor:pointer; font-size:15px;
+  display:inline-flex; align-items:center; justify-content:center;
+  border:1px solid var(--line2); background:rgba(255,255,255,.04); color:var(--text); transition:.15s;
+}
+.tbtn:hover{background:rgba(255,255,255,.1)}
+.play-btn{
+  width:52px; height:52px; border-radius:50%; border:none; cursor:pointer; font-size:17px; color:#fff;
+  background:var(--violet); box-shadow:0 4px 18px rgba(155,123,255,.4); transition:.15s;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+.play-btn:hover{filter:brightness(1.1)}
+.play-btn:active{transform:scale(.95)}
+.transport .vol{display:flex; align-items:center; gap:7px; margin-left:auto}
+.transport .vol input[type=range]{width:76px}
+.queue-list{display:flex; flex-direction:column; gap:6px; max-height:232px; overflow:auto; padding-right:2px}
+.q-item{
+  display:flex; align-items:center; gap:8px; padding:7px 8px 7px 10px; cursor:pointer;
+  background:var(--panel2); border:1px solid var(--line); border-radius:10px;
+}
+.q-item:hover{border-color:var(--line2)}
+.q-item.active{border-color:rgba(155,123,255,.6); background:rgba(155,123,255,.1)}
+.q-num{flex:none; width:18px; text-align:center; font-family:var(--font-m); font-size:11px; color:var(--dim2)}
+.q-item.active .q-num{color:var(--violet)}
+.q-info{flex:1; min-width:0}
+.q-title{font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.q-dur{margin-top:1px; font-family:var(--font-m); font-size:10.5px; color:var(--dim2)}
+.q-btns{display:flex; gap:2px; flex:none}
+.q-btns button{
+  width:24px; height:24px; border-radius:6px; border:1px solid transparent; background:transparent;
+  color:var(--dim2); cursor:pointer; font-size:12px; line-height:1;
+}
+.q-btns button:hover{background:rgba(255,255,255,.09); color:#fff}
+.q-empty{padding:16px; text-align:center; font-size:12.5px; color:var(--dim2); border:1px dashed var(--line2); border-radius:10px}
+
+.foot{padding:4px 20px 18px; text-align:center; font-size:11.5px; color:var(--dim2)}
+.foot kbd{font-family:var(--font-m); font-size:10px; padding:1px 5px; border-radius:4px; border:1px solid var(--line2); color:var(--dim); background:rgba(255,255,255,.03)}
+audio{color-scheme:dark}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="brand-dot"></span>RADIO<span>DECK</span></div>
+  <input id="showName" class="show-name" maxlength="44" placeholder="YOUR SHOW NAME" aria-label="Show name" autocomplete="off" spellcheck="false">
+  <div class="top-right">
+    <div id="onAirPill" class="pill offair"><i></i> OFF AIR</div>
+    <div id="clock" class="clock">--:--:--</div>
+  </div>
+</header>
+
+<main class="grid">
+
+  <!-- ================= MIC ================= -->
+  <section class="panel mic-panel">
+    <div class="panel-head">
+      <h2>MIC CHANNEL</h2>
+      <div class="leds">
+        <span id="micState" class="led">NO MIC</span>
+        <span id="gateLed" class="led">GATE —</span>
+      </div>
+    </div>
+
+    <div class="mic-top">
+      <div class="mic-device">
+        <label class="mini-label" for="micSelect">INPUT DEVICE</label>
+        <select id="micSelect"></select>
+      </div>
+      <button id="muteBtn" class="mute-btn" title="Mute / unmute the microphone (M)">MUTE <kbd>M</kbd></button>
+    </div>
+    <div id="micMsg" class="hint" style="margin:-4px 0 10px"></div>
+
+    <div class="meter-row">
+      <span class="meter-label">LEVEL</span>
+      <div class="meter big"><div id="micMeterFill" class="meter-fill"></div></div>
+      <span id="micDb" class="db">-∞</span>
+    </div>
+    <canvas id="scope" class="scope"></canvas>
+
+    <div class="controls">
+      <div>
+        <div class="ctl-title">INPUT CLEANUP</div>
+        <div class="toggles">
+          <label class="switch"><input type="checkbox" id="nsToggle" checked><span></span>Noise suppression</label>
+          <label class="switch"><input type="checkbox" id="ecToggle" checked><span></span>Echo cancellation</label>
+          <label class="switch"><input type="checkbox" id="agcToggle" checked><span></span>Auto gain control</label>
+          <label class="switch"><input type="checkbox" id="gateToggle" checked><span></span>Noise gate</label>
+          <label class="switch"><input type="checkbox" id="compToggle" checked><span></span>Compressor</label>
+        </div>
+      </div>
+      <div>
+        <div class="ctl-title">TONE &amp; LEVEL</div>
+        <div class="slider-row"><label for="hpf">HIGH-PASS</label><input id="hpf" type="range" min="20" max="300" step="5" value="90"><output id="hpfOut">90 Hz</output></div>
+        <div class="slider-row"><label for="gateThresh">GATE THRESH</label><input id="gateThresh" type="range" min="-70" max="-15" step="1" value="-45"><output id="gateThreshOut">-45 dB</output></div>
+        <div class="gate-tools"><button id="gateAuto" class="btn small ghost" title="Listen to the room for 1.5s and set the gate just above it">AUTO-SET FROM ROOM</button></div>
+        <div class="slider-row"><label for="eqLow">LOW EQ</label><input id="eqLow" type="range" min="-12" max="12" step="1" value="0"><output id="eqLowOut">0 dB</output></div>
+        <div class="slider-row"><label for="eqMid">MID EQ</label><input id="eqMid" type="range" min="-12" max="12" step="1" value="0"><output id="eqMidOut">0 dB</output></div>
+        <div class="slider-row"><label for="eqHigh">HIGH EQ</label><input id="eqHigh" type="range" min="-12" max="12" step="1" value="0"><output id="eqHighOut">0 dB</output></div>
+        <div class="slider-row"><label for="micGain">MIC GAIN</label><input id="micGain" type="range" min="0" max="200" step="5" value="100"><output id="micGainOut">100%</output></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RECORDER ================= -->
+  <section class="panel rec-panel">
+    <div class="panel-head">
+      <h2>RECORDER</h2>
+      <span class="hint">Headphones recommended</span>
+    </div>
+
+    <div class="rec-main">
+      <button id="recBtn" class="rec-btn"><span class="rec-dot"></span><span id="recBtnLabel">RECORD</span></button>
+      <div class="rec-side">
+        <div id="recTimer" class="rec-timer">00:00</div>
+        <div class="rec-sub" id="recFormat">WEBM · OPUS</div>
+      </div>
+    </div>
+    <div class="rec-controls">
+      <button id="pauseBtn" class="btn ghost small" disabled>❚❚ PAUSE</button>
+      <select id="recSource" title="What gets recorded">
+        <option value="mix">Full mix (mic + pads + music)</option>
+        <option value="mic">Mic only</option>
+      </select>
+    </div>
+    <div id="recNote" class="hint" style="margin-top:8px">Records everything you hear: mic + pads + music.</div>
+    <div id="recList" class="rec-list"></div>
+
+    <div class="master-row">
+      <span class="meter-label">MASTER</span>
+      <div class="meter"><div id="masterMeterFill" class="meter-fill"></div></div>
+      <input id="masterVol" type="range" min="0" max="100" step="1" value="90" title="Master volume">
+    </div>
+  </section>
+
+  <!-- ================= SOUNDBOARD ================= -->
+  <section class="panel pads-panel">
+    <div class="panel-head">
+      <h2>SOUNDBOARD</h2>
+      <div class="inline-vol">
+        <span class="mini-label">VOL</span>
+        <input id="sfxVol" type="range" min="0" max="100" step="1" value="80" title="Soundboard volume">
+      </div>
+    </div>
+    <div id="pads" class="pads"></div>
+    <div class="hint pad-hint">Click a pad (or press its key) to fire it. Pencil = load your own sound file. Right-click = reset to built-in. Custom pads are saved in this browser.</div>
+    <input type="file" id="padFile" accept="audio/*" hidden>
+  </section>
+
+  <!-- ================= QUEUE ================= -->
+  <section class="panel queue-panel">
+    <div class="panel-head">
+      <h2>SONG QUEUE</h2>
+      <button id="addSongsBtn" class="btn small accent">+ ADD SONGS</button>
+      <input type="file" id="songInput" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.opus" multiple hidden>
+    </div>
+
+    <div class="np">
+      <div id="npArt" class="np-art"><div class="eq"><i></i><i></i><i></i><i></i></div></div>
+      <div class="np-info">
+        <div id="npTitle" class="np-title">Nothing queued</div>
+        <div id="npMeta" class="np-meta">Add songs to start the queue</div>
+      </div>
+    </div>
+
+    <div id="progress" class="progress"><div id="progressFill"></div></div>
+    <div class="np-times"><span id="npCur">0:00</span><span id="npDur">0:00</span></div>
+
+    <div class="transport">
+      <button id="prevBtn" class="tbtn" title="Previous">⏮</button>
+      <button id="playBtn" class="play-btn" title="Play / pause (Space)">▶</button>
+      <button id="nextBtn" class="tbtn" title="Next">⏭</button>
+      <div class="vol">
+        <span class="mini-label" style="margin:0">VOL</span>
+        <input id="musicVol" type="range" min="0" max="100" step="1" value="80" title="Music volume">
+      </div>
+    </div>
+    <div style="margin-bottom:12px">
+      <label class="switch"><input type="checkbox" id="duckToggle" checked><span></span>Duck music under mic (auto-lowers songs while you talk)</label>
+    </div>
+
+    <div id="queueList" class="queue-list"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <kbd>1</kbd>–<kbd>=</kbd> sound pads · <kbd>M</kbd> mute mic · <kbd>Space</kbd> play/pause · everything stays on this device
+</footer>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   helpers
+============================================================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+function fmt(sec){
+  if(!isFinite(sec) || sec < 0) sec = 0;
+  sec = Math.floor(sec);
+  const m = Math.floor(sec/60), s = sec%60;
+  return m + ':' + String(s).padStart(2,'0');
+}
+function fmtRec(ms){
+  let s = Math.floor(ms/1000);
+  const h = Math.floor(s/3600); s -= h*3600;
+  const m = Math.floor(s/60); s -= m*60;
+  if(h > 0) return h + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+function dbText(db){ return db <= -59 ? '-∞' : String(Math.round(db)); }
+function slugify(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40) || 'radio-deck'; }
+function stampNow(){
+  const d = new Date(), p = n => String(n).padStart(2,'0');
+  return d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+
+/* ============================================================
+   state
+============================================================ */
+const S = {
+  ctx:null, master:null, masterGain:null, micBus:null, sfxBus:null, musicGain:null, duckGain:null,
+  mixDest:null, micDest:null,
+  micStream:null, micSource:null, chain:null, micReady:false, muted:false, gateOpen:false,
+  deviceId:'', micGainVal:1, musicVol:0.8, sfxVol:0.8, masterVol:0.9,
+  micAnalyser:null, masterAnalyser:null, gateAnalyser:null,
+  gateBuf:null, micBuf:null, masterBuf:null,
+  scope:null, scopeCtx:null, noiseBuf:null,
+  audioEl:null, musicSource:null, queue:[], current:-1, playing:false, uid:0,
+  recState:'idle', recorder:null, recPaused:false, recElapsed:0, recSegStart:0, recTick:null,
+  recSource:'mix', recDurAtStop:0, recordings:[], noteTimer:null,
+  pads:[], padEls:[], padEditIdx:-1
+};
+
+/* ============================================================
+   audio engine
+============================================================ */
+function initAudio(){
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if(!Ctx){ $('#micMsg').textContent = 'Web Audio is not supported in this browser.'; return; }
+  const ctx = new Ctx();
+  S.ctx = ctx;
+
+  S.master = ctx.createGain(); S.master.gain.value = S.masterVol;
+  S.masterGain = S.master;
+  S.master.connect(ctx.destination);
+
+  S.mixDest = ctx.createMediaStreamDestination();
+  S.master.connect(S.mixDest);
+
+  S.micBus = ctx.createGain(); S.micBus.gain.value = 1; S.micBus.connect(S.master);
+  S.micDest = ctx.createMediaStreamDestination();
+  S.micBus.connect(S.micDest);
+
+  S.sfxBus = ctx.createGain(); S.sfxBus.gain.value = S.sfxVol; S.sfxBus.connect(S.master);
+
+  S.musicGain = ctx.createGain(); S.musicGain.gain.value = S.musicVol;
+  S.duckGain = ctx.createGain(); S.duckGain.gain.value = 1;
+  S.musicGain.connect(S.duckGain); S.duckGain.connect(S.master);
+
+  // analysers
+  S.micAnalyser = ctx.createAnalyser(); S.micAnalyser.fftSize = 2048; S.micAnalyser.smoothingTimeConstant = 0.5;
+  S.micBus.connect(S.micAnalyser);
+  S.masterAnalyser = ctx.createAnalyser(); S.masterAnalyser.fftSize = 2048; S.masterAnalyser.smoothingTimeConstant = 0.5;
+  S.master.connect(S.masterAnalyser);
+
+  // mic chain (source connects in startMic)
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90; hp.Q.value = 0.7;
+  const low = ctx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 200; low.gain.value = 0;
+  const mid = ctx.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1500; mid.Q.value = 1; mid.gain.value = 0;
+  const high = ctx.createBiquadFilter(); high.type = 'highshelf'; high.frequency.value = 6000; high.gain.value = 0;
+  const gateAnalyser = ctx.createAnalyser(); gateAnalyser.fftSize = 1024; gateAnalyser.smoothingTimeConstant = 0;
+  const gateGain = ctx.createGain(); gateGain.gain.value = 1;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -24; comp.knee.value = 20; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.22;
+  const micGainNode = ctx.createGain(); micGainNode.gain.value = 1;
+
+  hp.connect(low); low.connect(mid); mid.connect(high); high.connect(gateAnalyser);
+  gateAnalyser.connect(gateGain); gateGain.connect(comp); comp.connect(micGainNode); micGainNode.connect(S.micBus);
+
+  S.chain = { hp, low, mid, high, gateAnalyser, gateGain, comp, micGainNode };
+  S.gateAnalyser = gateAnalyser;
+  S.gateBuf = new Float32Array(gateAnalyser.fftSize);
+  S.micBuf = new Float32Array(S.micAnalyser.fftSize);
+  S.masterBuf = new Float32Array(S.masterAnalyser.fftSize);
+
+  // music element routed through the graph
+  const a = new Audio();
+  a.preload = 'auto';
+  a.crossOrigin = 'anonymous';
+  S.audioEl = a;
+  S.musicSource = ctx.createMediaElementSource(a);
+  S.musicSource.connect(S.musicGain);
+
+  a.addEventListener('play', () => { S.playing = true; syncPlayUI(); updateNP(); });
+  a.addEventListener('pause', () => { S.playing = false; syncPlayUI(); updateNP(); });
+  a.addEventListener('ended', () => {
+    if(S.current < S.queue.length - 1){ setCurrent(S.current + 1, true); }
+    else {
+      try{ a.currentTime = 0; }catch(e){}
+      S.playing = false; syncPlayUI(); updateNP();
+      $('#progressFill').style.width = '0%';
+      $('#npCur').textContent = '0:00';
+    }
+  });
+  a.addEventListener('loadedmetadata', () => {
+    const item = S.queue[S.current];
+    if(item && isFinite(a.duration)){ item.duration = a.duration; updateNP(); }
+  });
+}
+
+function resumeCtx(){
+  if(S.ctx && S.ctx.state === 'suspended'){ S.ctx.resume().catch(()=>{}); }
+}
+
+/* ============================================================
+   microphone
+============================================================ */
+async function refreshDevices(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  let devices = [];
+  try{ devices = await navigator.mediaDevices.enumerateDevices(); }catch(e){ return; }
+  const inputs = devices.filter(d => d.kind === 'audioinput');
+  const sel = $('#micSelect');
+  const prev = S.deviceId || sel.value;
+  sel.innerHTML = inputs.length
+    ? inputs.map((d,i) => `<option value="${esc(d.deviceId)}">${esc(d.label || ('Microphone ' + (i+1)))}</option>`).join('')
+    : '<option value="">No microphones found</option>';
+  if(prev && inputs.some(d => d.deviceId === prev)) sel.value = prev;
+  else if(inputs.some(d => d.deviceId === 'default')) sel.value = 'default';
+  else if(inputs.length) sel.value = inputs[0].deviceId;
+  S.deviceId = sel.value || '';
+}
+
+async function startMic(){
+  if(!S.ctx || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    $('#micMsg').textContent = 'Microphone capture is not available in this browser.';
+    return;
+  }
+  const msg = $('#micMsg');
+  msg.textContent = 'Requesting microphone…'; msg.className = 'hint';
+
+  const audio = {
+    noiseSuppression: $('#nsToggle').checked,
+    echoCancellation: $('#ecToggle').checked,
+    autoGainControl: $('#agcToggle').checked,
+    channelCount: 1
+  };
+  if(S.deviceId && S.deviceId !== 'default') audio.deviceId = { exact: S.deviceId };
+
+  let stream = null;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ audio });
+  }catch(err){
+    if(err && err.name === 'OverconstrainedError' && audio.deviceId){
+      try{ delete audio.deviceId; S.deviceId = ''; stream = await navigator.mediaDevices.getUserMedia({ audio }); }
+      catch(err2){ micFailed(err2); return; }
+    } else { micFailed(err); return; }
+  }
+
+  // stop old stream without tripping its onended handler
+  if(S.micStream){
+    S.micStream.getTracks().forEach(t => { t.onended = null; try{ t.stop(); }catch(e){} });
+  }
+  S.micStream = stream;
+  const track = stream.getAudioTracks()[0];
+  if(track){
+    track.onended = () => { S.micReady = false; updateMicUI(); setTimeout(() => { if(!S.micReady) startMic(); }, 900); };
+  }
+
+  if(S.micSource){ try{ S.micSource.disconnect(); }catch(e){} }
+  S.micSource = S.ctx.createMediaStreamSource(stream);
+  S.micSource.connect(S.chain.hp);
+
+  S.micReady = true;
+  msg.textContent = 'Mic live. Noise cleanup is on: browser noise suppression + high-pass + gate + compressor.';
+  updateMicUI();
+  refreshDevices();
+  if(S.ctx.state === 'suspended') S.ctx.resume().catch(()=>{});
+}
+
+function micFailed(err){
+  S.micReady = false;
+  const msg = $('#micMsg');
+  let why = 'Microphone unavailable.';
+  if(err){
+    if(err.name === 'NotAllowedError' || err.name === 'SecurityError') why = 'Microphone permission is blocked. Allow mic access in the address bar, then click the MIC LED to retry.';
+    else if(err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') why = 'No microphone found. Plug one in, then click the MIC LED to retry.';
+    else if(err.name === 'NotReadableError') why = 'The microphone is busy in another app. Close it, then click the MIC LED to retry.';
+    else why = 'Microphone error: ' + (err.name || 'unknown') + '. Click the MIC LED to retry.';
+  }
+  msg.textContent = why; msg.className = 'hint warn';
+  updateMicUI();
+}
+
+function toggleMute(){
+  if(!S.micReady) return;
+  S.muted = !S.muted;
+  const t = S.ctx.currentTime;
+  S.chain.micGainNode.gain.setTargetAtTime(S.muted ? 0 : S.micGainVal, t, 0.02);
+  updateMicUI();
+}
+
+function updateMicUI(){
+  const mb = $('#muteBtn');
+  mb.classList.toggle('muted', S.muted);
+  mb.innerHTML = (S.muted ? 'MUTED' : 'MUTE') + ' <kbd>M</kbd>';
+  const led = $('#micState');
+  if(!S.micReady){ led.textContent = 'NO MIC'; led.className = 'led'; }
+  else if(S.muted){ led.textContent = 'MUTED'; led.className = 'led closed'; }
+  else { led.textContent = 'LIVE'; led.className = 'led open'; }
+  updateGateLed();
+  updateOnAir();
+}
+
+function updateGateLed(){
+  const el = $('#gateLed');
+  const gateOn = $('#gateToggle').checked;
+  if(!S.micReady){ el.textContent = 'GATE —'; el.className = 'led'; }
+  else if(!gateOn){ el.textContent = 'GATE OFF'; el.className = 'led'; }
+  else if(S.gateOpen){ el.textContent = 'GATE OPEN'; el.className = 'led open'; }
+  else { el.textContent = 'GATE CLOSED'; el.className = 'led closed'; }
+}
+
+function updateOnAir(){
+  const pill = $('#onAirPill');
+  if(S.recState === 'recording' || S.recState === 'paused'){
+    pill.className = 'pill onair'; pill.innerHTML = '<i></i> ON AIR · REC';
+  } else if(S.micReady && !S.muted){
+    pill.className = 'pill miclive'; pill.innerHTML = '<i></i> MIC LIVE';
+  } else {
+    pill.className = 'pill offair'; pill.innerHTML = '<i></i> OFF AIR';
+  }
+}
+
+/* ============================================================
+   meters, gate, ducking, scope loop
+============================================================ */
+function meterDb(an, buf){
+  if(!an) return -100;
+  an.getFloatTimeDomainData(buf);
+  let s = 0;
+  for(let i = 0; i < buf.length; i++){ const v = buf[i]; s += v * v; }
+  return 20 * Math.log10(Math.sqrt(s / buf.length) + 1e-7);
+}
+function setMeter(sel, db){
+  const el = $(sel); if(!el) return;
+  const p = clamp((db + 60) / 60, 0, 1);
+  el.style.transform = 'scaleX(' + p.toFixed(3) + ')';
+}
+
+function drawScope(buf){
+  const c = S.scope, g = S.scopeCtx;
+  if(!c || !g) return;
+  const w = c.width, h = c.height;
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(0, h/2); g.lineTo(w, h/2); g.stroke();
+  if(!S.micReady) return;
+  let color = '#3ddc97';
+  if(S.muted) color = 'rgba(139,149,165,.4)';
+  else if($('#gateToggle').checked && !S.gateOpen) color = 'rgba(255,176,32,.55)';
+  g.strokeStyle = color;
+  g.lineWidth = Math.max(1.5, (window.devicePixelRatio || 1));
+  g.beginPath();
+  const n = buf.length;
+  for(let x = 0; x < w; x++){
+    const idx = Math.min(n - 1, Math.floor(x / w * n));
+    let v = buf[idx] * 2.4;
+    v = clamp(v, -1, 1);
+    const y = h/2 - v * h * 0.46;
+    if(x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+  }
+  g.stroke();
+}
+
+function loop(){
+  requestAnimationFrame(loop);
+  const ctx = S.ctx;
+  if(!ctx) return;
+  const now = ctx.currentTime;
+
+  // noise gate
+  if(S.chain && S.micReady){
+    S.gateAnalyser.getFloatTimeDomainData(S.gateBuf);
+    const b = S.gateBuf;
+    let s = 0;
+    for(let i = 0; i < b.length; i++){ const v = b[i]; s += v * v; }
+    const preDb = 20 * Math.log10(Math.sqrt(s / b.length) + 1e-7);
+    const gateOn = $('#gateToggle').checked;
+    const thr = +$('#gateThresh').value;
+    const open = !gateOn || preDb > thr;
+    if(open !== S.gateOpen){ S.gateOpen = open; updateGateLed(); }
+    S.chain.gateGain.gain.setTargetAtTime(open ? 1 : 0, now, open ? 0.005 : 0.12);
+  } else {
+    S.gateOpen = false;
+  }
+
+  // meters
+  const micDb = meterDb(S.micAnalyser, S.micBuf);
+  setMeter('#micMeterFill', micDb);
+  $('#micDb').textContent = dbText(micDb);
+
+  const masterDb = meterDb(S.masterAnalyser, S.masterBuf);
+  setMeter('#masterMeterFill', masterDb);
+
+  // duck music under the mic
+  if(S.duckGain){
+    const duckOn = $('#duckToggle').checked;
+    const speaking = S.micReady && !S.muted && micDb > -36;
+    S.duckGain.gain.setTargetAtTime((duckOn && speaking) ? 0.22 : 1, now, speaking ? 0.08 : 0.25);
+  }
+
+  drawScope(S.micBuf);
+
+  // music progress
+  const item = S.queue[S.current];
+  if(item){
+    const dur = (isFinite(S.audioEl.duration) && S.audioEl.duration > 0) ? S.audioEl.duration : (item.duration || 0);
+    const cur = S.audioEl.currentTime || 0;
+    const pct = dur > 0 ? clamp(cur / dur, 0, 1) * 100 : 0;
+    $('#progressFill').style.width = pct.toFixed(2) + '%';
+    $('#npCur').textContent = fmt(cur);
+    if(dur > 0) $('#npDur').textContent = fmt(dur);
+  }
+}
+
+/* ============================================================
+   soundboard synths
+============================================================ */
+function noiseBuf(){
+  const ctx = S.ctx;
+  if(!S.noiseBuf){
+    const len = Math.floor(ctx.sampleRate * 3);
+    const b = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = b.getChannelData(0);
+    for(let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    S.noiseBuf = b;
+  }
+  return S.noiseBuf;
+}
+function noiseSrc(){
+  const s = S.ctx.createBufferSource();
+  s.buffer = noiseBuf(); s.loop = true;
+  return s;
+}
+
+function synthAirhorn(ctx, out, when){
+  [[0,0.20],[0.26,0.20],[0.52,0.55]].forEach(pair => {
+    const off = pair[0], dur = pair[1], t = when + off;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.42, t + 0.012);
+    g.gain.setValueAtTime(0.42, t + dur - 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(out);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400; lp.connect(g);
+    [466, 470].forEach(base => {
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(base * 0.94, t);
+      o.frequency.linearRampToValueAtTime(base, t + 0.03);
+      o.frequency.setValueAtTime(base, t + dur - 0.06);
+      o.frequency.exponentialRampToValueAtTime(base * 0.88, t + dur);
+      o.connect(lp); o.start(t); o.stop(t + dur + 0.05);
+    });
+  });
+}
+
+function snareHit(ctx, out, t, vol){
+  const n = noiseSrc();
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.8;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+  n.connect(bp); bp.connect(g); g.connect(out); n.start(t); n.stop(t + 0.2);
+  const o = ctx.createOscillator(); o.type = 'triangle';
+  o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(120, t + 0.08);
+  const og = ctx.createGain();
+  og.gain.setValueAtTime(vol * 0.7, t); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+  o.connect(og); og.connect(out); o.start(t); o.stop(t + 0.12);
+}
+function synthRimshot(ctx, out, when){
+  snareHit(ctx, out, when, 0.4);
+  snareHit(ctx, out, when + 0.16, 0.45);
+  const n = noiseSrc();
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5000;
+  const g = ctx.createGain();
+  const t = when + 0.34;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+  n.connect(hp); hp.connect(g); g.connect(out); n.start(t); n.stop(t + 0.85);
+}
+
+function synthTada(ctx, out, when){
+  const notes = [523.25, 659.25, 783.99, 1046.5];
+  notes.forEach((f, i) => {
+    const t = when + i * 0.085;
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.2, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + 0.28);
+  });
+  notes.forEach(f => {
+    const t = when + 0.36;
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+    const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = f * 0.5;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.12, t + 0.015);
+    g.gain.setValueAtTime(0.12, t + 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+    o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(out);
+    o.start(t); o2.start(t); o.stop(t + 1.0); o2.stop(t + 1.0);
+  });
+}
+
+function synthDing(ctx, out, when){
+  [880, 1760, 2640].forEach((f, i) => {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(0.32 / (i + 1), when + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 1.4 / (1 + i * 0.6));
+    o.connect(g); g.connect(out); o.start(when); o.stop(when + 1.5);
+  });
+}
+
+function synthBuzzer(ctx, out, when){
+  const dur = 0.55;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(0.28, when + 0.01);
+  g.gain.setValueAtTime(0.28, when + dur - 0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  g.connect(out);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.connect(g);
+  [110, 116].forEach(f => {
+    const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = f;
+    o.connect(lp); o.start(when); o.stop(when + dur + 0.02);
+  });
+}
+
+function synthApplause(ctx, out, when){
+  const dur = 2.6;
+  const n = noiseSrc();
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1600; bp.Q.value = 0.6;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(0.26, when + 0.35);
+  g.gain.setValueAtTime(0.26, when + dur - 0.9);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  const wob = ctx.createGain(); wob.gain.value = 1;
+  const lfo = ctx.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 7;
+  const lfoG = ctx.createGain(); lfoG.gain.value = 0.25;
+  lfo.connect(lfoG); lfoG.connect(wob.gain);
+  n.connect(bp); bp.connect(hp); hp.connect(wob); wob.connect(g); g.connect(out);
+  n.start(when); n.stop(when + dur + 0.05);
+  lfo.start(when); lfo.stop(when + dur + 0.05);
+}
+
+function synthDrumroll(ctx, out, when){
+  let t = when, gap = 0.055;
+  while(t < when + 1.5){
+    const vol = 0.1 + 0.12 * ((t - when) / 1.5);
+    const n = noiseSrc();
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 260; bp.Q.value = 0.7;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    n.connect(bp); bp.connect(g); g.connect(out); n.start(t); n.stop(t + 0.07);
+    t += gap; gap = Math.max(0.024, gap * 0.97);
+  }
+  const ct = when + 1.52;
+  const c = noiseSrc();
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4500;
+  const cg = ctx.createGain();
+  cg.gain.setValueAtTime(0.0001, ct); cg.gain.exponentialRampToValueAtTime(0.36, ct + 0.01);
+  cg.gain.exponentialRampToValueAtTime(0.0001, ct + 1.0);
+  c.connect(hp); hp.connect(cg); cg.connect(out); c.start(ct); c.stop(ct + 1.05);
+}
+
+function synthScratch(ctx, out, when){
+  [0, 0.22].forEach(off => {
+    const t = when + off;
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(160, t);
+    o.frequency.exponentialRampToValueAtTime(900, t + 0.07);
+    o.frequency.exponentialRampToValueAtTime(180, t + 0.16);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.32, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(bp); bp.connect(g); g.connect(out); o.start(t); o.stop(t + 0.2);
+  });
+}
+
+function synthSad(ctx, out, when){
+  const seq = [[392, 370, 0.32], [349, 330, 0.32], [294, 196, 0.85]];
+  let t = when;
+  seq.forEach(note => {
+    const f0 = note[0], f1 = note[1], dur = note[2];
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 5.5;
+    const lg = ctx.createGain(); lg.gain.value = 5;
+    lfo.connect(lg); lg.connect(o.frequency); lfo.start(t); lfo.stop(t + dur + 0.05);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(500, t);
+    lp.frequency.linearRampToValueAtTime(1100, t + dur * 0.3);
+    lp.frequency.linearRampToValueAtTime(400, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.3, t + 0.03);
+    g.gain.setValueAtTime(0.3, t + dur - 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(lp); lp.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+    t += dur + 0.03;
+  });
+}
+
+function synthWhoosh(ctx, out, when){
+  const dur = 0.7;
+  const n = noiseSrc();
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+  bp.frequency.setValueAtTime(250, when);
+  bp.frequency.exponentialRampToValueAtTime(3200, when + dur * 0.45);
+  bp.frequency.exponentialRampToValueAtTime(300, when + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(0.32, when + dur * 0.45);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  n.connect(bp); bp.connect(g); g.connect(out); n.start(when); n.stop(when + dur + 0.02);
+}
+
+function synthSting(ctx, out, when){
+  const notes = [784, 988, 1175, 1568];
+  notes.forEach((f, i) => {
+    const t = when + i * 0.075;
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+    const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = f * 2;
+    const g2 = ctx.createGain(); g2.gain.value = 0.2; o2.connect(g2); g2.connect(g);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.26, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    o.connect(g); g.connect(out); o.start(t); o2.start(t); o.stop(t + 0.55); o2.stop(t + 0.55);
+  });
+  notes.forEach(f => {
+    const t = when + 0.32;
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.13, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.85);
+  });
+}
+
+function synthBoing(ctx, out, when){
+  const dur = 0.7;
+  const o = ctx.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(140, when);
+  o.frequency.exponentialRampToValueAtTime(520, when + 0.09);
+  o.frequency.exponentialRampToValueAtTime(120, when + 0.55);
+  const lfo = ctx.createOscillator();
+  lfo.frequency.setValueAtTime(18, when);
+  lfo.frequency.exponentialRampToValueAtTime(5, when + 0.6);
+  const lg = ctx.createGain(); lg.gain.value = 30;
+  lfo.connect(lg); lg.connect(o.frequency);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(0.36, when + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  o.connect(g); g.connect(out);
+  o.start(when); lfo.start(when); o.stop(when + dur + 0.02); lfo.stop(when + dur + 0.02);
+}
+
+const BUILTIN_PADS = [
+  { name:'AIRHORN',      key:'1', hue:8,   synth:synthAirhorn },
+  { name:'RIMSHOT',      key:'2', hue:36,  synth:synthRimshot },
+  { name:'TADA',         key:'3', hue:50,  synth:synthTada },
+  { name:'DING',         key:'4', hue:160, synth:synthDing },
+  { name:'BUZZER',       key:'5', hue:350, synth:synthBuzzer },
+  { name:'APPLAUSE',     key:'6', hue:190, synth:synthApplause },
+  { name:'DRUMROLL',     key:'7', hue:265, synth:synthDrumroll },
+  { name:'SCRATCH',      key:'8', hue:310, synth:synthScratch },
+  { name:'SAD TROMBONE', key:'9', hue:220, synth:synthSad },
+  { name:'WHOOSH',       key:'0', hue:175, synth:synthWhoosh },
+  { name:'NEWS STING',   key:'-', hue:44,  synth:synthSting },
+  { name:'BOING',        key:'=', hue:285, synth:synthBoing }
+];
+
+function initPads(){
+  S.pads = BUILTIN_PADS.map(p => ({ name:p.name, key:p.key, hue:p.hue, synth:p.synth, buffer:null, customName:null }));
+  renderPads();
+}
+
+function renderPads(){
+  const wrap = $('#pads');
+  wrap.innerHTML = '';
+  S.padEls = [];
+  S.pads.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pad' + (p.buffer ? ' custom' : '');
+    b.style.setProperty('--h', p.hue);
+    b.dataset.i = String(i);
+    b.innerHTML = '<span class="pad-key">' + esc(p.key) + '</span>'
+      + '<span class="pad-name">' + esc(p.buffer ? p.customName : p.name) + '</span>'
+      + '<span class="pad-edit" title="Load your own sound file">✎</span>';
+    wrap.appendChild(b);
+    S.padEls.push(b);
+  });
+}
+
+function triggerPad(i){
+  const pad = S.pads[i];
+  if(!pad || !S.ctx) return;
+  resumeCtx();
+  const el = S.padEls[i];
+  if(el){
+    el.classList.add('hit');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('hit'), 170);
+  }
+  try{
+    if(pad.buffer){
+      const src = S.ctx.createBufferSource();
+      src.buffer = pad.buffer;
+      src.connect(S.sfxBus);
+      src.start();
+    } else if(pad.synth){
+      pad.synth(S.ctx, S.sfxBus, S.ctx.currentTime + 0.01);
+    }
+  }catch(err){ console.error('pad error', err); }
+}
+
+/* ---- custom pad persistence (IndexedDB) ---- */
+function idbOpen(){
+  return new Promise((res, rej) => {
+    if(!window.indexedDB){ rej(new Error('no indexedDB')); return; }
+    const r = indexedDB.open('radiodeck', 1);
+    r.onupgradeneeded = () => { if(!r.result.objectStoreNames.contains('pads')) r.result.createObjectStore('pads'); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error || new Error('idb error'));
+  });
+}
+async function idbSet(key, val){
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('pads', 'readwrite');
+    tx.objectStore('pads').put(val, key);
+    tx.oncomplete = () => { db.close(); res(); };
+    tx.onerror = () => { db.close(); rej(tx.error); };
+  });
+}
+async function idbDel(key){
+  const db = await idbOpen();
+  return new Promise((res, rej) => {
+    const tx = db.transaction('pads', 'readwrite');
+    tx.objectStore('pads').delete(key);
+    tx.oncomplete = () => { db.close(); res(); };
+    tx.onerror = () => { db.close(); rej(tx.error); };
+  });
+}
+async function loadPadPresets(){
+  try{
+    const db = await idbOpen();
+    const store = db.transaction('pads', 'readonly').objectStore('pads');
+    const req = store.openCursor();
+    req.onsuccess = () => {
+      const c = req.result;
+      if(!c){ db.close(); return; }
+      const i = parseInt(String(c.key).replace('pad-', ''), 10);
+      const v = c.value;
+      if(S.pads[i] && v && v.blob && S.ctx){
+        v.blob.arrayBuffer().then(ab => S.ctx.decodeAudioData(ab)).then(buf => {
+          if(S.pads[i]){ S.pads[i].buffer = buf; S.pads[i].customName = v.name; renderPads(); }
+        }).catch(()=>{});
+      }
+      c.continue();
+    };
+    req.onerror = () => { try{ db.close(); }catch(e){} };
+  }catch(err){ /* private mode etc. */ }
+}
+
+function openPadPicker(i){
+  S.padEditIdx = i;
+  $('#padFile').click();
+}
+
+/* ============================================================
+   song queue
+============================================================ */
+function addSongs(files){
+  let added = 0;
+  for(const f of files){
+    if(!f) continue;
+    const looksAudio = (f.type && f.type.indexOf('audio') === 0) || /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|webm)$/i.test(f.name || '');
+    if(!looksAudio) continue;
+    const url = URL.createObjectURL(f);
+    const item = { id: ++S.uid, name: (f.name || 'Untitled').replace(/\.[^.]+$/, ''), url, duration: 0 };
+    S.queue.push(item);
+    added++;
+    const probe = new Audio();
+    probe.preload = 'metadata';
+    probe.src = url;
+    probe.addEventListener('loadedmetadata', () => {
+      item.duration = isFinite(probe.duration) ? probe.duration : 0;
+      renderQueue();
+      if(S.queue[S.current] === item) updateNP();
+    });
+  }
+  if(added > 0 && S.current < 0 && S.queue.length > 0) setCurrent(0, false);
+  renderQueue();
+  return added;
+}
+
+function setCurrent(i, autoplay){
+  const item = S.queue[i];
+  S.current = i;
+  const a = S.audioEl;
+  if(!item){
+    a.pause();
+    a.removeAttribute('src');
+    try{ a.load(); }catch(e){}
+    S.playing = false;
+    syncPlayUI(); updateNP(); renderQueue();
+    return;
+  }
+  if(a.src !== item.url){
+    a.src = item.url;
+    try{ a.load(); }catch(e){}
+  }
+  if(autoplay){
+    resumeCtx();
+    const p = a.play();
+    if(p && p.catch) p.catch(err => console.warn('play blocked', err));
+  }
+  updateNP(); renderQueue();
+}
+
+function playPause(){
+  if(!S.queue.length) return;
+  resumeCtx();
+  const a = S.audioEl;
+  if(S.current < 0){ setCurrent(0, true); return; }
+  if(a.paused){ const p = a.play(); if(p && p.catch) p.catch(err => console.warn('play blocked', err)); }
+  else a.pause();
+}
+
+function nextTrack(auto){
+  if(!S.queue.length) return;
+  if(S.current < S.queue.length - 1){ setCurrent(S.current + 1, true); }
+  else if(auto){
+    S.audioEl.pause();
+    try{ S.audioEl.currentTime = 0; }catch(e){}
+    S.playing = false; syncPlayUI(); updateNP();
+  }
+}
+function prevTrack(){
+  if(!S.queue.length) return;
+  const a = S.audioEl;
+  if(a.currentTime > 3){ try{ a.currentTime = 0; }catch(e){} return; }
+  if(S.current > 0) setCurrent(S.current - 1, true);
+  else { try{ a.currentTime = 0; }catch(e){} }
+}
+
+function moveItem(idx, dir){
+  const j = idx + dir;
+  if(j < 0 || j >= S.queue.length) return;
+  const cur = S.queue[S.current];
+  const tmp = S.queue[idx]; S.queue[idx] = S.queue[j]; S.queue[j] = tmp;
+  S.current = S.queue.indexOf(cur);
+  renderQueue(); updateNP();
+}
+
+function removeItem(idx){
+  const item = S.queue[idx];
+  if(!item) return;
+  const wasCurrent = idx === S.current;
+  try{ URL.revokeObjectURL(item.url); }catch(e){}
+  S.queue.splice(idx, 1);
+  if(wasCurrent){
+    S.audioEl.pause();
+    S.audioEl.removeAttribute('src');
+    try{ S.audioEl.load(); }catch(e){}
+    S.playing = false; S.current = -1;
+    if(S.queue.length > 0){
+      S.current = Math.min(idx, S.queue.length - 1);
+      const nxt = S.queue[S.current];
+      S.audioEl.src = nxt.url;
+      try{ S.audioEl.load(); }catch(e){}
+    }
+  } else if(idx < S.current){ S.current--; }
+  syncPlayUI(); updateNP(); renderQueue();
+}
+
+function syncPlayUI(){
+  const btn = $('#playBtn');
+  if(btn) btn.textContent = S.playing ? '❚❚' : '▶';
+  const art = $('#npArt');
+  if(art) art.classList.toggle('playing', S.playing);
+}
+
+function updateNP(){
+  const item = S.queue[S.current];
+  if(!item){
+    $('#npTitle').textContent = 'Nothing queued';
+    $('#npMeta').textContent = S.queue.length ? 'Press play to start the queue' : 'Add songs to start the queue';
+    $('#npCur').textContent = '0:00';
+    $('#npDur').textContent = '0:00';
+    $('#progressFill').style.width = '0%';
+    return;
+  }
+  $('#npTitle').textContent = item.name;
+  $('#npMeta').textContent = (S.current + 1) + ' of ' + S.queue.length + ' · ' + (S.playing ? 'NOW PLAYING' : 'PAUSED');
+  $('#npDur').textContent = fmt(item.duration || (isFinite(S.audioEl.duration) ? S.audioEl.duration : 0));
+}
+
+function renderQueue(){
+  const wrap = $('#queueList');
+  if(!wrap) return;
+  if(!S.queue.length){
+    wrap.innerHTML = '<div class="q-empty">Queue is empty. Hit “+ ADD SONGS” to drop in some tracks.</div>';
+    return;
+  }
+  wrap.innerHTML = S.queue.map((it, i) => {
+    const active = i === S.current;
+    return '<div class="q-item' + (active ? ' active' : '') + '" data-idx="' + i + '">'
+      + '<span class="q-num">' + (active ? '▶' : (i + 1)) + '</span>'
+      + '<div class="q-info"><div class="q-title">' + esc(it.name) + '</div>'
+      + '<div class="q-dur">' + fmt(it.duration) + '</div></div>'
+      + '<div class="q-btns">'
+      + '<button type="button" data-act="up" title="Move up">↑</button>'
+      + '<button type="button" data-act="down" title="Move down">↓</button>'
+      + '<button type="button" data-act="rm" title="Remove">✕</button>'
+      + '</div></div>';
+  }).join('');
+}
+
+/* ============================================================
+   recorder
+============================================================ */
+function pickMime(){
+  const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+  for(const m of list){
+    if(window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+  }
+  return '';
+}
+
+function recElapsedNow(){
+  if(!S.recorder) return S.recElapsed;
+  return S.recState === 'recording' ? S.recElapsed + (performance.now() - S.recSegStart) : S.recElapsed;
+}
+
+function updateRecTimer(){
+  $('#recTimer').textContent = fmtRec(recElapsedNow());
+}
+
+function flashNote(text){
+  const el = $('#recNote');
+  const original = 'Records everything you hear: mic + pads + music.';
+  el.textContent = text;
+  el.className = 'hint warn';
+  clearTimeout(S.noteTimer);
+  S.noteTimer = setTimeout(() => { el.textContent = original; el.className = 'hint'; }, 3800);
+}
+
+function startRec(){
+  if(S.recState !== 'idle' || !S.ctx) return;
+  resumeCtx();
+  if(S.recSource === 'mic' && !S.micReady){ flashNote('No mic connected. Enable the mic or switch the source to Full mix.'); return; }
+  if(!window.MediaRecorder){ flashNote('Recording is not supported in this browser.'); return; }
+  const stream = S.recSource === 'mic' ? S.micDest.stream : S.mixDest.stream;
+  const mime = pickMime();
+  let rec;
+  try{
+    rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 128000 } : undefined);
+  }catch(err){ console.error(err); flashNote('Could not start the recorder: ' + (err && err.message ? err.message : 'unknown error')); return; }
+
+  const chunks = [];
+  rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
+  rec.onerror = e => console.error('recorder error', e && e.error ? e.error : e);
+  rec.onstop = () => finishRec(rec, mime, chunks, S.recDurAtStop);
+
+  try{ rec.start(1000); }catch(err){ console.error(err); flashNote('Could not start the recorder.'); return; }
+  S.recorder = rec;
+  S.recState = 'recording';
+  S.recElapsed = 0;
+  S.recSegStart = performance.now();
+  clearInterval(S.recTick);
+  S.recTick = setInterval(updateRecTimer, 200);
+  updateRecTimer();
+  updateRecUI();
+}
+
+function stopRec(){
+  if(!S.recorder) return;
+  const now = performance.now();
+  let dur = S.recElapsed;
+  if(S.recState === 'recording') dur += now - S.recSegStart;
+  S.recDurAtStop = dur;
+  const rec = S.recorder;
+  S.recorder = null;
+  S.recState = 'idle';
+  clearInterval(S.recTick); S.recTick = null;
+  try{ rec.stop(); }catch(err){ console.error(err); }
+  updateRecTimer();
+  updateRecUI();
+}
+
+function togglePauseRec(){
+  if(!S.recorder) return;
+  if(S.recState === 'recording'){
+    S.recElapsed += performance.now() - S.recSegStart;
+    try{ S.recorder.pause(); }catch(e){}
+    S.recState = 'paused';
+  } else if(S.recState === 'paused'){
+    try{ S.recorder.resume(); }catch(e){}
+    S.recSegStart = performance.now();
+    S.recState = 'recording';
+  }
+  updateRecUI();
+}
+
+function finishRec(rec, mime, chunks, dur){
+  const fullType = rec.mimeType || mime || 'audio/webm';
+  const blob = new Blob(chunks, { type: fullType });
+  if(!blob.size){ flashNote('Recording came back empty. Try again.'); return; }
+  const base = fullType.split(';')[0];
+  const ext = base.indexOf('mp4') >= 0 ? 'm4a' : 'webm';
+  const url = URL.createObjectURL(blob);
+  const show = ($('#showName').value || 'radio-deck');
+  const name = slugify(show) + '-' + S.recSource + '-' + stampNow() + '.' + ext;
+  S.recordings.unshift({ id: ++S.uid, name, url, blob, size: blob.size, dur: dur || 0, mime: base });
+  renderRecList();
+}
+
+function updateRecUI(){
+  const active = S.recState === 'recording' || S.recState === 'paused';
+  const btn = $('#recBtn'), label = $('#recBtnLabel'), pause = $('#pauseBtn');
+  btn.classList.toggle('recording', active);
+  label.textContent = active ? 'STOP' : 'RECORD';
+  pause.disabled = !active;
+  pause.textContent = S.recState === 'paused' ? '▶ RESUME' : '❚❚ PAUSE';
+  updateOnAir();
+}
+
+function renderRecList(){
+  const wrap = $('#recList');
+  if(!wrap) return;
+  if(!S.recordings.length){ wrap.innerHTML = ''; return; }
+  wrap.innerHTML = S.recordings.map(r => {
+    const kb = r.size >= 1048576 ? (r.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(r.size / 1024)) + ' KB';
+    return '<div class="rec-item">'
+      + '<div class="rec-item-top"><div class="rec-name">' + esc(r.name) + '</div><div class="rec-meta">' + fmtRec(r.dur) + ' · ' + kb + '</div></div>'
+      + '<audio controls preload="metadata" src="' + r.url + '"></audio>'
+      + '<div class="rec-actions">'
+      + '<a class="btn small accent" href="' + r.url + '" download="' + esc(r.name) + '">DOWNLOAD</a>'
+      + '<button type="button" class="btn small ghost" data-del="' + r.id + '">DELETE</button>'
+      + '</div></div>';
+  }).join('');
+}
+
+/* ============================================================
+   wiring
+============================================================ */
+function wire(){
+  // ---- mic ----
+  $('#micSelect').addEventListener('change', e => { S.deviceId = e.target.value; startMic(); });
+  $('#muteBtn').addEventListener('click', toggleMute);
+  $('#micState').addEventListener('click', () => { if(!S.micReady) startMic(); });
+  ['nsToggle', 'ecToggle', 'agcToggle'].forEach(id => $('#' + id).addEventListener('change', () => startMic()));
+  $('#gateToggle').addEventListener('change', updateGateLed);
+  $('#compToggle').addEventListener('change', applyComp);
+
+  $('#hpf').addEventListener('input', e => {
+    const v = +e.target.value;
+    $('#hpfOut').textContent = v + ' Hz';
+    if(S.chain) S.chain.hp.frequency.setTargetAtTime(v, S.ctx.currentTime, 0.01);
+  });
+  $('#gateThresh').addEventListener('input', e => { $('#gateThreshOut').textContent = e.target.value + ' dB'; });
+  $('#eqLow').addEventListener('input', e => {
+    const v = +e.target.value; $('#eqLowOut').textContent = (v > 0 ? '+' : '') + v + ' dB';
+    if(S.chain) S.chain.low.gain.setTargetAtTime(v, S.ctx.currentTime, 0.01);
+  });
+  $('#eqMid').addEventListener('input', e => {
+    const v = +e.target.value; $('#eqMidOut').textContent = (v > 0 ? '+' : '') + v + ' dB';
+    if(S.chain) S.chain.mid.gain.setTargetAtTime(v, S.ctx.currentTime, 0.01);
+  });
+  $('#eqHigh').addEventListener('input', e => {
+    const v = +e.target.value; $('#eqHighOut').textContent = (v > 0 ? '+' : '') + v + ' dB';
+    if(S.chain) S.chain.high.gain.setTargetAtTime(v, S.ctx.currentTime, 0.01);
+  });
+  $('#micGain').addEventListener('input', e => {
+    const v = +e.target.value;
+    $('#micGainOut').textContent = v + '%';
+    S.micGainVal = v / 100;
+    if(S.chain && !S.muted) S.chain.micGainNode.gain.setTargetAtTime(S.micGainVal, S.ctx.currentTime, 0.02);
+  });
+
+  // auto-set gate from room noise
+  $('#gateAuto').addEventListener('click', () => {
+    if(!S.micReady){ $('#micMsg').textContent = 'Enable the microphone first, then auto-set the gate.'; $('#micMsg').className = 'hint warn'; return; }
+    const btn = $('#gateAuto');
+    if(btn.disabled) return;
+    btn.disabled = true;
+    const orig = btn.textContent;
+    btn.textContent = 'LISTENING… STAY QUIET';
+    const samples = [];
+    const iv = setInterval(() => {
+      if(!S.chain) return;
+      S.gateAnalyser.getFloatTimeDomainData(S.gateBuf);
+      let s = 0;
+      for(let i = 0; i < S.gateBuf.length; i++){ const v = S.gateBuf[i]; s += v * v; }
+      samples.push(20 * Math.log10(Math.sqrt(s / S.gateBuf.length) + 1e-7));
+    }, 40);
+    setTimeout(() => {
+      clearInterval(iv);
+      samples.sort((a, b) => a - b);
+      const med = samples.length ? samples[Math.floor(samples.length * 0.5)] : -60;
+      const thr = clamp(Math.round(med + 6), -70, -15);
+      $('#gateThresh').value = thr;
+      $('#gateThreshOut').textContent = thr + ' dB';
+      btn.disabled = false;
+      btn.textContent = orig;
+    }, 1600);
+  });
+
+  // ---- soundboard ----
+  const padsWrap = $('#pads');
+  padsWrap.addEventListener('click', e => {
+    const edit = e.target.closest('.pad-edit');
+    const pad = e.target.closest('.pad');
+    if(!pad) return;
+    const i = +pad.dataset.i;
+    if(edit){ e.stopPropagation(); openPadPicker(i); return; }
+    triggerPad(i);
+  });
+  padsWrap.addEventListener('contextmenu', e => {
+    const pad = e.target.closest('.pad');
+    if(!pad) return;
+    e.preventDefault();
+    const i = +pad.dataset.i;
+    const p = S.pads[i];
+    if(p && p.buffer){
+      p.buffer = null; p.customName = null;
+      renderPads();
+      idbDel('pad-' + i).catch(()=>{});
+    }
+  });
+  $('#padFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    const i = S.padEditIdx; S.padEditIdx = -1;
+    if(!f || i < 0 || !S.pads[i]) return;
+    try{
+      const ab = await f.arrayBuffer();
+      const buf = await S.ctx.decodeAudioData(ab);
+      const nm = (f.name || 'CUSTOM').replace(/\.[^.]+$/, '').slice(0, 22);
+      S.pads[i].buffer = buf;
+      S.pads[i].customName = nm;
+      renderPads();
+      idbSet('pad-' + i, { name: nm, blob: f }).catch(()=>{});
+    }catch(err){
+      console.error(err);
+      alert('Could not decode that audio file. Try an MP3 or WAV.');
+    }
+  });
+  $('#sfxVol').addEventListener('input', e => {
+    S.sfxVol = (+e.target.value) / 100;
+    if(S.sfxBus) S.sfxBus.gain.setTargetAtTime(S.sfxVol, S.ctx.currentTime, 0.02);
+  });
+
+  // ---- queue ----
+  $('#addSongsBtn').addEventListener('click', () => $('#songInput').click());
+  $('#songInput').addEventListener('change', e => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    addSongs(files);
+  });
+  $('#playBtn').addEventListener('click', playPause);
+  $('#nextBtn').addEventListener('click', () => nextTrack(false));
+  $('#prevBtn').addEventListener('click', prevTrack);
+  $('#musicVol').addEventListener('input', e => {
+    S.musicVol = (+e.target.value) / 100;
+    if(S.musicGain) S.musicGain.gain.setTargetAtTime(S.musicVol, S.ctx.currentTime, 0.02);
+  });
+  $('#progress').addEventListener('click', e => {
+    const item = S.queue[S.current];
+    if(!item) return;
+    const dur = (isFinite(S.audioEl.duration) && S.audioEl.duration > 0) ? S.audioEl.duration : item.duration;
+    if(!dur) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const frac = clamp((e.clientX - r.left) / r.width, 0, 0.995);
+    try{ S.audioEl.currentTime = frac * dur; }catch(err){}
+  });
+  $('#queueList').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-act]');
+    const row = e.target.closest('.q-item');
+    if(!row) return;
+    const idx = +row.dataset.idx;
+    if(btn){
+      e.stopPropagation();
+      const act = btn.dataset.act;
+      if(act === 'up') moveItem(idx, -1);
+      else if(act === 'down') moveItem(idx, 1);
+      else if(act === 'rm') removeItem(idx);
+      return;
+    }
+    setCurrent(idx, true);
+  });
+
+  // ---- recorder ----
+  $('#recBtn').addEventListener('click', () => {
+    if(S.recState === 'idle') startRec(); else stopRec();
+  });
+  $('#pauseBtn').addEventListener('click', togglePauseRec);
+  $('#recSource').addEventListener('change', e => {
+    S.recSource = e.target.value;
+    $('#recNote').textContent = S.recSource === 'mic'
+      ? 'Records the mic only: filtered voice, no pads or music.'
+      : 'Records everything you hear: mic + pads + music.';
+  });
+  $('#recList').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-del]');
+    if(!btn) return;
+    const id = +btn.dataset.del;
+    const i = S.recordings.findIndex(r => r.id === id);
+    if(i >= 0){
+      try{ URL.revokeObjectURL(S.recordings[i].url); }catch(err){}
+      S.recordings.splice(i, 1);
+      renderRecList();
+    }
+  });
+  $('#masterVol').addEventListener('input', e => {
+    S.masterVol = (+e.target.value) / 100;
+    if(S.master) S.master.gain.setTargetAtTime(S.masterVol, S.ctx.currentTime, 0.02);
+  });
+
+  // ---- show name ----
+  const sn = $('#showName');
+  try{ sn.value = localStorage.getItem('radiodeck.showName') || ''; }catch(e){}
+  applyShowTitle();
+  sn.addEventListener('input', () => {
+    try{ localStorage.setItem('radiodeck.showName', sn.value); }catch(e){}
+    applyShowTitle();
+  });
+
+  // ---- keyboard ----
+  window.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if(tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+    if(e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    const padIdx = '1234567890-='.indexOf(k);
+    if(padIdx >= 0){ e.preventDefault(); triggerPad(padIdx); return; }
+    if(k === 'm' || k === 'M'){ e.preventDefault(); toggleMute(); return; }
+    if(k === ' '){ e.preventDefault(); playPause(); return; }
+  });
+
+  // resume audio on any gesture
+  ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, resumeCtx, { passive: true }));
+
+  // devices hotplug
+  if(navigator.mediaDevices && navigator.mediaDevices.addEventListener){
+    navigator.mediaDevices.addEventListener('devicechange', () => refreshDevices());
+  }
+
+  window.addEventListener('resize', sizeScope);
+}
+
+function applyComp(){
+  if(!S.chain) return;
+  const c = S.chain.comp, t = S.ctx.currentTime;
+  const on = $('#compToggle').checked;
+  if(on){
+    c.threshold.setTargetAtTime(-24, t, 0.02);
+    c.knee.setTargetAtTime(20, t, 0.02);
+    c.ratio.setTargetAtTime(4, t, 0.02);
+    c.attack.setTargetAtTime(0.004, t, 0.02);
+    c.release.setTargetAtTime(0.22, t, 0.02);
+  } else {
+    c.threshold.setTargetAtTime(0, t, 0.02);
+    c.knee.setTargetAtTime(0, t, 0.02);
+    c.ratio.setTargetAtTime(1, t, 0.02);
+  }
+}
+
+function applyShowTitle(){
+  const v = ($('#showName').value || '').trim();
+  document.title = v ? v + ' · Radio Deck' : 'Radio Deck';
+}
+
+function sizeScope(){
+  const c = $('#scope');
+  if(!c) return;
+  const r = c.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  c.width = Math.max(120, Math.round(r.width * dpr));
+  c.height = Math.max(32, Math.round(r.height * dpr));
+  S.scope = c;
+  S.scopeCtx = c.getContext('2d');
+}
+
+function tickClock(){
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  $('#clock').textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+
+/* ============================================================
+   init
+============================================================ */
+async function init(){
+  initAudio();
+  initPads();
+  wire();
+  sizeScope();
+  applyComp();
+  renderQueue();
+  updateNP();
+  renderRecList();
+  updateRecUI();
+  updateMicUI();
+  syncPlayUI();
+  tickClock();
+  setInterval(tickClock, 500);
+  requestAnimationFrame(loop);
+
+  // restore saved custom pads
+  loadPadPresets();
+
+  // mic prompt
+  await refreshDevices();
+  startMic();
+}
+
+// test / debug hook
+window.__deck = { S, triggerPad, addSongs, startRec, stopRec, toggleMute, playPause, setCurrent, startMic, applyComp };
+
+if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+})();
+</script>
+</body>
+</html>
